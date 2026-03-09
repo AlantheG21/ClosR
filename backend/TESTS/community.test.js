@@ -9,7 +9,6 @@ function buildApp(usersOverride = {}, communitiesOverride = {}) {
   const app = express();
   app.use(express.json());
 
-  // Deep-clone so each test suite gets isolated state
   const users = JSON.parse(JSON.stringify(usersOverride));
   const communities = JSON.parse(JSON.stringify(communitiesOverride));
 
