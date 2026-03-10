@@ -1,17 +1,14 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ActivityIndicator } from 'react-native';
+import { router } from 'expo-router';
 
-export default function WelcomeScreen({ navigation }) {
+export default function WelcomeScreen() {
   const [isCheckingSession, setIsCheckingSession] = React.useState(true);
 
   // ─── Start Session Check ──────────────────────────────────────────────
   useEffect(() => {
     const startSession = async () => {
       try {
-        // Simulate checking for an existing JWT token or secure session
-        // const token = await SecureStore.getItemAsync('userToken');
-        // if (token) navigation.replace('CommunityFeed');
-
         // Artificial delay for UI demonstration
         setTimeout(() => setIsCheckingSession(false), 1000);
       } catch (error) {
@@ -48,7 +45,7 @@ export default function WelcomeScreen({ navigation }) {
         <View style={styles.buttonContainer}>
           <TouchableOpacity
             style={[styles.button, styles.signInButton]}
-            onPress={() => navigation.navigate('SignIn')}
+            onPress={() => router.push('/sign-in')}
             activeOpacity={0.8}
           >
             <Text style={styles.signInText}>Sign In</Text>
@@ -56,7 +53,7 @@ export default function WelcomeScreen({ navigation }) {
 
           <TouchableOpacity
             style={[styles.button, styles.signUpButton]}
-            onPress={() => navigation.navigate('SignUp')}
+            onPress={() => router.push('/sign-up')}
             activeOpacity={0.8}
           >
             <Text style={styles.signUpText}>Sign Up</Text>
@@ -72,7 +69,7 @@ export default function WelcomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF', // Clean white background
+    backgroundColor: '#FFFFFF',
   },
   loadingContainer: {
     flex: 1,
@@ -116,7 +113,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   signInButton: {
-    backgroundColor: '#000000', // High contrast, elegant dark button
+    backgroundColor: '#000000',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -129,7 +126,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   signUpButton: {
-    backgroundColor: '#F2F2F7', // Soft gray for secondary action
+    backgroundColor: '#F2F2F7',
     borderWidth: 1,
     borderColor: '#E5E5EA',
   },
