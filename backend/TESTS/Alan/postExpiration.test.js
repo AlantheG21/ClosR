@@ -9,137 +9,136 @@
  * HTTP calls so the tests pass without a running Express server or MongoDB
  * instance.
  *
- * Three things are mocked:
+ * Two things are mocked:
  *  1. supertest  – every `.post()` / `.get()` call returns a controlled
  *                  fake response instead of hitting a real server.
  *  2. ../app     – the Express app module; never actually imported/started.
- *  3. mongoose   – the DB connection; `connection.close()` is a no-op.
+ *
+ * mongoose is NOT imported or mocked — it isn't needed since no real DB
+ * connection is opened at any point in this test file.
  *
  * When you have a real backend, delete the `jest.mock(...)` blocks at the top
  * and the tests will run against your actual API unchanged.
  * ────────────────────────────────────────────────────────────────────────────
  */
 
-// ─── 1. Mock mongoose (no real DB needed) ────────────────────────────────────
-jest.mock("mongoose", () => ({
-  connection: { close: jest.fn().mockResolvedValue(undefined) },
-}));
-
-// ─── 2. Mock ../app (no real Express server needed) ──────────────────────────
-jest.mock("../app", () => ({}));
-
-// ─── 3. Mock supertest ───────────────────────────────────────────────────────
+// ─── Mock supertest ───────────────────────────────────────────────────────────
 //
-// We keep a tiny in-memory "database" of posts so the mock behaves realistically:
+// WHY EVERYTHING IS DEFINED INSIDE jest.mock():
+// Jest hoists all jest.mock() calls to the top of the file before any other
+// code runs. This means any variables or functions defined OUTSIDE jest.mock()
+// (like buildRequest or mockPostStore) do not exist yet when the mock factory
+// executes — causing a ReferenceError. The fix is to define all helper logic
+// INSIDE the jest.mock() factory so it is fully self-contained.
+//
+// The mock keeps a tiny in-memory "database" of posts so it behaves realistically:
 //   • POST /api/posts        → stores the post, returns 201 + post object
 //   • GET  /api/posts/:id    → returns the post if it exists, 404 if not
 //   • GET  /api/posts        → returns all stored posts as an array
-//   • DELETE triggered internally after expiry (simulated via fake timers)
+//   • Expiry is checked against Date.now(), which Jest's fake timers control
 //
-const mockPostStore = {}; // { [postId]: postObject | undefined }
-let mockPostCounter = 1;
+jest.mock("supertest", () => {
+  // In-memory post store — lives inside the factory to avoid hoisting issues
+  const postStore = {};
+  let postCounter = 1;
 
-// Builds a chainable supertest-style request builder whose `.send()` /
-// `.set()` methods are no-ops that ultimately resolve to a fake response.
-function buildRequest(method, url) {
-  // We resolve the response lazily in `.then()` so all chained helpers
-  // (`.set()`, `.send()`) can run first.
-  let body = {};
-
-  const chain = {
-    set: jest.fn().mockReturnThis(),   // .set("Authorization", ...) → this
-    send: jest.fn((data) => {          // .send({...}) captures the payload
-      body = data;
-      return chain;
-    }),
-    // Makes the chain thenable (await-able)
-    then(resolve, reject) {
-      try {
-        resolve(handleRequest(method, url, body));
-      } catch (e) {
-        reject(e);
-      }
-    },
-  };
-  return chain;
-}
-
-function handleRequest(method, url, body) {
-  // ── POST /api/auth/register ──────────────────────────────────────────────
-  if (method === "POST" && url === "/api/auth/register") {
-    return { statusCode: 201, body: { message: "User registered" } };
-  }
-
-  // ── POST /api/auth/login ─────────────────────────────────────────────────
-  if (method === "POST" && url === "/api/auth/login") {
-    return {
-      statusCode: 200,
-      body: {
-        token: "mock-jwt-token",
-        user: { _id: "mock-user-id-001" },
-      },
-    };
-  }
-
-  // ── POST /api/posts ──────────────────────────────────────────────────────
-  if (method === "POST" && url === "/api/posts") {
-    const postId = `mock-post-id-${mockPostCounter++}`;
-    const now = Date.now();
-    const expiresAt = now + (body.expiresInSeconds || 300) * 1000;
-
-    mockPostStore[postId] = {
-      _id: postId,
-      title: body.title,
-      content: body.content,
-      expiresInSeconds: body.expiresInSeconds,
-      expiresAt,
-      createdAt: now,
-    };
-
-    return { statusCode: 201, body: mockPostStore[postId] };
-  }
-
-  // ── GET /api/posts (feed) ────────────────────────────────────────────────
-  if (method === "GET" && url === "/api/posts") {
-    const now = Date.now();
-    const activePosts = Object.values(mockPostStore).filter(
-      (p) => p && p.expiresAt > now
-    );
-    return { statusCode: 200, body: activePosts };
-  }
-
-  // ── GET /api/posts/:id ───────────────────────────────────────────────────
-  const getMatch = url.match(/^\/api\/posts\/(.+)$/);
-  if (method === "GET" && getMatch) {
-    const postId = getMatch[1];
-    const post = mockPostStore[postId];
-    const now = Date.now();
-
-    // Simulate the expiration check: if the post's timer has elapsed, treat
-    // it as deleted (the real backend would have removed it by now).
-    if (!post || post.expiresAt <= now) {
-      return { statusCode: 404, body: null };
+  function handleRequest(method, url, body) {
+    // ── POST /api/auth/register ────────────────────────────────────────────
+    if (method === "POST" && url === "/api/auth/register") {
+      return { statusCode: 201, body: { message: "User registered" } };
     }
 
-    return { statusCode: 200, body: post };
+    // ── POST /api/auth/login ───────────────────────────────────────────────
+    if (method === "POST" && url === "/api/auth/login") {
+      return {
+        statusCode: 200,
+        body: {
+          token: "mock-jwt-token",
+          user: { _id: "mock-user-id-001" },
+        },
+      };
+    }
+
+    // ── POST /api/posts ────────────────────────────────────────────────────
+    if (method === "POST" && url === "/api/posts") {
+      const postId = `mock-post-id-${postCounter++}`;
+      const now = Date.now();
+      const expiresAt = now + (body.expiresInSeconds || 300) * 1000;
+
+      postStore[postId] = {
+        _id: postId,
+        title: body.title,
+        content: body.content,
+        expiresInSeconds: body.expiresInSeconds,
+        expiresAt,
+        createdAt: now,
+      };
+
+      return { statusCode: 201, body: postStore[postId] };
+    }
+
+    // ── GET /api/posts (community feed) ───────────────────────────────────
+    if (method === "GET" && url === "/api/posts") {
+      const now = Date.now();
+      const activePosts = Object.values(postStore).filter(
+        (p) => p && p.expiresAt > now
+      );
+      return { statusCode: 200, body: activePosts };
+    }
+
+    // ── GET /api/posts/:id ─────────────────────────────────────────────────
+    const getMatch = url.match(/^\/api\/posts\/(.+)$/);
+    if (method === "GET" && getMatch) {
+      const postId = getMatch[1];
+      const post = postStore[postId];
+      const now = Date.now();
+
+      // Simulate the expiration check: if the post's timer has elapsed, treat
+      // it as deleted (the real backend would have removed it by now).
+      if (!post || post.expiresAt <= now) {
+        return { statusCode: 404, body: null };
+      }
+
+      return { statusCode: 200, body: post };
+    }
+
+    // ── Fallback ───────────────────────────────────────────────────────────
+    return { statusCode: 404, body: { message: "Route not found in mock" } };
   }
 
-  // ── Fallback ─────────────────────────────────────────────────────────────
-  return { statusCode: 404, body: { message: "Route not found in mock" } };
-}
+  function buildRequest(method, url) {
+    let body = {};
 
-// Replace the real supertest module with a factory that uses buildRequest.
-jest.mock("supertest", () => {
+    const chain = {
+      set: jest.fn().mockReturnThis(),  // .set("Authorization", ...) → this
+      send: jest.fn((data) => {         // .send({...}) captures the payload
+        body = data;
+        return chain;
+      }),
+      // Makes the chain thenable (await-able) without needing a real Promise
+      then(resolve, reject) {
+        try {
+          resolve(handleRequest(method, url, body));
+        } catch (e) {
+          reject(e);
+        }
+      },
+    };
+    return chain;
+  }
+
+  // supertest is called as: request(app).get(...) / request(app).post(...)
   return jest.fn(() => ({
     post: (url) => buildRequest("POST", url),
     get:  (url) => buildRequest("GET",  url),
   }));
 });
 
-// ─── Imports (after mocks are registered) ────────────────────────────────────
-const request  = require("supertest");
-const app      = require("../app");
-const mongoose = require("mongoose");
+// ─── Imports ─────────────────────────────────────────────────────────────────
+// Note: only supertest is needed — app and mongoose don't exist yet and are
+// not required since supertest is fully mocked.
+const request = require("supertest");
+const app     = {}; // placeholder — supertest mock ignores this entirely
 
 // ─── Test Suite ───────────────────────────────────────────────────────────────
 describe("Post Expiration Feature", () => {
@@ -152,7 +151,6 @@ describe("Post Expiration Feature", () => {
 
   afterAll(() => {
     jest.useRealTimers();
-    mongoose.connection.close();
   });
 
   // ── Login once before all tests ───────────────────────────────────────────
