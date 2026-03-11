@@ -6,9 +6,10 @@
     "test": "jest",
     "test:nirajan": "jest --testPathPatterns=TESTS/Nirajan"
   },
-
   "jest": {
-    "testMatch": ["**/TESTS/**/*.test.js"]
+    "testMatch": [
+      "**/TESTS/**/*.test.js"
+    ]
   },
   "keywords": [],
   "author": "",
@@ -20,6 +21,7 @@
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.1.1",
     "pg": "^8.19.0",
     "redis": "^5.11.0"
   },
