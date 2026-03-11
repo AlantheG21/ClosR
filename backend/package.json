@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "server": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "jest",
-    "test:nirajan": "jest --testPathPatterns=TESTS/Nirajan"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:auth": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/auth.test.js",
+    "test:community": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/community.test.js",
+    "test:nirajan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan"
   },
   "jest": {
     "testMatch": [
