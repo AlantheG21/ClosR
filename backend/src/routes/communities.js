@@ -1,8 +1,9 @@
-const express               = require('express');
-const router                = express.Router();
-const pool                  = require('../db');
-const { authenticateToken } = require('../middleware/auth');
-const { getAccessStrategy } = require('../strategies/communityAccess');
+import express                    from 'express';
+import sql                        from '../config/db.js';
+import { authenticateToken }      from '../middleware/auth.js';
+import { getAccessStrategy }      from '../strategies/communityAccess.js';
+
+const router = express.Router();
 
 // All community routes require a valid JWT
 router.use(authenticateToken);
@@ -12,12 +13,14 @@ router.use(authenticateToken);
 // Returns a list of all available communities.
 // Any authenticated user can browse before joining.
 // -----------------------------------------------------------------------------
-router.get('/', async (req, res) => {
+router.get('/', async (_req, res) => {
   try {
-    const result = await pool.query(
-      'SELECT id, name, description, created_at FROM communities ORDER BY name'
-    );
-    res.json(result.rows);
+    const communities = await sql`
+      SELECT id, name, description, created_at
+      FROM communities
+      ORDER BY name
+    `;
+    res.json(communities);
   } catch (err) {
     console.error('GET /communities error:', err);
     res.status(500).json({ error: 'Server error' });
@@ -34,7 +37,7 @@ router.get('/', async (req, res) => {
 // -----------------------------------------------------------------------------
 router.post('/:id/join', async (req, res) => {
   const communityId = parseInt(req.params.id, 10);
-  const userId      = req.user.id;
+  const userId      = req.user.userId; // UUID from JWT payload
 
   if (isNaN(communityId)) {
     return res.status(400).json({ error: 'Invalid community ID' });
@@ -42,24 +45,24 @@ router.post('/:id/join', async (req, res) => {
 
   try {
     // 1. Verify community exists
-    const communityResult = await pool.query(
-      'SELECT id FROM communities WHERE id = $1',
-      [communityId]
-    );
-    if (communityResult.rows.length === 0) {
+    const communityResult = await sql`
+      SELECT id FROM communities WHERE id = ${communityId}
+    `;
+    if (communityResult.length === 0) {
       return res.status(404).json({ error: 'Community not found' });
     }
 
     // 2. Fetch user data needed for access decisions
-    const userResult = await pool.query(
-      'SELECT id, role, community_id, guest_expires_at FROM users WHERE id = $1',
-      [userId]
-    );
-    if (userResult.rows.length === 0) {
+    const userResult = await sql`
+      SELECT id, role, community_id, guest_expires_at
+      FROM users
+      WHERE id = ${userId}
+    `;
+    if (userResult.length === 0) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const user = userResult.rows[0];
+    const user = userResult[0];
 
     // 3. Already in a community?
     if (user.community_id !== null) {
@@ -78,14 +81,12 @@ router.post('/:id/join', async (req, res) => {
     }
 
     // 5. Assign user to community and record in join history
-    await pool.query(
-      'UPDATE users SET community_id = $1 WHERE id = $2',
-      [communityId, userId]
-    );
-    await pool.query(
-      'INSERT INTO join_history (user_id, community_id) VALUES ($1, $2)',
-      [userId, communityId]
-    );
+    await sql`
+      UPDATE users SET community_id = ${communityId} WHERE id = ${userId}
+    `;
+    await sql`
+      INSERT INTO join_history (user_id, community_id) VALUES (${userId}, ${communityId})
+    `;
 
     // 6. Delegate response shape to the strategy
     return res.status(200).json(strategy.buildResponse(user));
@@ -96,4 +97,4 @@ router.post('/:id/join', async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;

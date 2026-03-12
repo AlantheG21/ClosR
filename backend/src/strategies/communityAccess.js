@@ -9,7 +9,7 @@
 //   DIP  — the route handler depends on the strategy interface, not concrete roles
 //
 // Interface every strategy must satisfy:
-//   canJoin(user)    → { allowed: true } | { allowed: false, status, error }
+//   canJoin(user)       → { allowed: true } | { allowed: false, status, error }
 //   buildResponse(user) → object sent back to the client on success
 // =============================================================================
 
@@ -43,8 +43,6 @@ class OutsiderAccessStrategy {
   }
 
   buildResponse(_user) {
-    // Outsiders are never allowed to join, so this is never called.
-    // Defined to satisfy the interface (ISP/LSP).
     return {};
   }
 }
@@ -60,9 +58,6 @@ const accessStrategies = {
   outsider: new OutsiderAccessStrategy(),
 };
 
-// Returns the strategy for a given role, or null if the role is unknown.
-function getAccessStrategy(role) {
+export function getAccessStrategy(role) {
   return accessStrategies[role] || null;
 }
-
-module.exports = { getAccessStrategy };
