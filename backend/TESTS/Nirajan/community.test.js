@@ -1,8 +1,8 @@
-const request = require("supertest");
-const express = require("express");
+import request from "supertest";
+import express from "express";
 
 // ---------------------------------------------------------------------------
-// Minimal inline app — replace with require("../../app") once app.js is ready.
+// Minimal inline app — replace with import("../../src/app.js") once wired up.
 //
 // buildApp returns { app, users, communities } so tests can inspect in-memory
 // state after requests (simulating TC-03.3 DB verification).
