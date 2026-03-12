@@ -1,21 +1,53 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, SafeAreaView, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
-import { Stack } from 'expo-router';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+} from 'react-native';
+import { Stack, router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import CustomButton from '@/components/CustomButton';
 import BackButton from '@/components/BackButton';
+import { BASE_URL } from '@/constants/api';
 
 export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSignIn = () => {
-    console.log("Signing in with", email, password);
+  const handleSignIn = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      const res = await fetch(`${BASE_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Invalid email or password');
+        return;
+      }
+      await AsyncStorage.setItem('token', data.token);
+      router.replace('/community-list');
+    } catch (e) {
+      setError('Could not connect to server. Is the backend running?');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
-
       <KeyboardAvoidingView
         style={styles.content}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -47,12 +79,18 @@ export default function SignInScreen() {
             onChangeText={setPassword}
           />
 
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
           <TouchableOpacity style={styles.forgotPassword}>
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
 
           <View style={styles.buttonWrapper}>
-            <CustomButton title="Sign In" onPress={handleSignIn} variant="primary" />
+            {loading ? (
+              <ActivityIndicator size="large" color="#000" />
+            ) : (
+              <CustomButton title="Sign In" onPress={handleSignIn} variant="primary" />
+            )}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -67,9 +105,17 @@ const styles = StyleSheet.create({
   title: { fontSize: 36, fontWeight: '800', color: '#1A1A1A', letterSpacing: -1, marginBottom: 8 },
   subtitle: { fontSize: 16, color: '#666666' },
   formContainer: { width: '100%' },
-  input: { height: 56, backgroundColor: '#F2F2F7', borderRadius: 16, paddingHorizontal: 16, fontSize: 16, color: '#1A1A1A', marginBottom: 16 },
+  input: {
+    height: 56,
+    backgroundColor: '#F2F2F7',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: '#1A1A1A',
+    marginBottom: 16,
+  },
   forgotPassword: { alignSelf: 'center', marginBottom: 32 },
   forgotPasswordText: { color: '#666666', fontSize: 14, fontWeight: '500' },
-
   buttonWrapper: { marginTop: 8 },
+  errorText: { color: '#FF3B30', fontSize: 14, marginBottom: 12, textAlign: 'center' },
 });

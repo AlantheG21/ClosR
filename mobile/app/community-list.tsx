@@ -1,104 +1,16 @@
-/**
- * SC-03: CommunityListScreen
- * Allows a logged-in user to browse available communities and join one.
- *
- * ============================================================================
- * BACKEND INTEGRATION NOTES FOR ERIK
- * ============================================================================
- *
- * BASE URL: whatever the team agrees on (e.g. http://10.0.2.2:3000 for Android
- * emulator talking to localhost, or your deployed server URL).
- * Store it in a shared constants file so it is easy to change.
- *
- * ALL requests to the backend require an Authorization header:
- *   Authorization: Bearer <token>
- * The token comes from Oscar's login endpoint. Store it in AsyncStorage after
- * login and read it here before making any fetch call.
- *
- * ----------------------------------------------------------------------------
- * 1. FETCHING THE COMMUNITY LIST — GET /communities
- * ----------------------------------------------------------------------------
- * Method:  GET
- * Headers: { Authorization: "Bearer <token>" }
- * Body:    none
- *
- * Success response (200):
- *   [
- *     { id: 1, name: "Austin Neighbors",    description: "...", created_at: "..." },
- *     { id: 2, name: "San Marcos Local",    description: "...", created_at: "..." },
- *     { id: 3, name: "Kyle & Buda Connect", description: "...", created_at: "..." }
- *   ]
- *
- * Note: `id` is a NUMBER (PostgreSQL integer), not a string.
- * Use it directly in the join URL: `/communities/${community.id}/join`
- *
- * Error responses to handle:
- *   401 — token missing or malformed   → redirect user to login screen
- *   403 — token expired                → redirect user to login screen
- *   500 — server error                 → show a generic "Something went wrong" message
- *
- * ----------------------------------------------------------------------------
- * 2. JOINING A COMMUNITY — POST /communities/:id/join
- * ----------------------------------------------------------------------------
- * Method:  POST
- * URL:     /communities/<community.id>/join   (id is the number from the list)
- * Headers: { Authorization: "Bearer <token>" }
- * Body:    none — the backend reads the user identity from the JWT, no body needed
- *
- * Success responses (200):
- *   Permanent member:
- *     { message: "Joined successfully", access: "permanent" }
- *
- *   Temporary guest (access expires):
- *     { message: "Joined successfully", access: "temporary", expiresAt: "ISO date string" }
- *   → If access is "temporary", consider showing the expiry date to the user
- *     so they know when their guest window closes.
- *
- * Error responses to handle:
- *   400 — { error: "You are already a member of a community" }
- *         User is already in a community. Show a toast/alert and do NOT let
- *         them join again. You may want to skip showing this screen entirely
- *         if the user already has a community stored in AsyncStorage.
- *
- *   403 — { error: "Access denied: not a member or valid guest" }
- *         OR { error: "Guest access expired or not granted" }
- *         The user's role does not allow joining. Show an appropriate message.
- *
- *   404 — { error: "Community not found" }
- *         Stale community ID — refresh the community list.
- *
- *   401/403 token errors → redirect to login.
- *
- * ----------------------------------------------------------------------------
- * 3. AFTER A SUCCESSFUL JOIN
- * ----------------------------------------------------------------------------
- * - Save the joined community info (id, name, access, expiresAt) to AsyncStorage
- *   so other screens (feed, create post) know which community the user is in.
- * - Navigate the user to the community feed / home screen.
- * - Do NOT allow the user to navigate back to this screen once they have joined
- *   (use router.replace instead of router.push so the back button skips it).
- *
- * ----------------------------------------------------------------------------
- * 4. GUARDING THIS SCREEN
- * ----------------------------------------------------------------------------
- * - If the user already has a community saved in AsyncStorage, skip this screen
- *   entirely and navigate directly to the feed.
- * - This screen should only be shown once, right after the user first logs in.
- * ============================================================================
- */
-
-import React from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
-
-// TODO Erik: replace with your shared constants file
-const BASE_URL = 'http://10.0.2.2:3000';
-
-// TODO Erik: replace with however your team reads the stored JWT
-async function getToken(): Promise<string | null> {
-  // e.g. return await AsyncStorage.getItem('token');
-  return null;
-}
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  SafeAreaView,
+  ActivityIndicator,
+  TouchableOpacity,
+} from 'react-native';
+import { router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { BASE_URL } from '@/constants/api';
 
 type Community = {
   id: number;
@@ -108,19 +20,145 @@ type Community = {
 };
 
 export default function CommunityListScreen() {
-  const router = useRouter();
+  // const router = useRouter();
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [joiningId, setJoiningId] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    fetchCommunities();
+  }, []);
 
-  // TODO Erik: implement fetchCommunities, handleJoin, and the UI below
+  const fetchCommunities = async () => {
+    setError('');
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const res = await fetch(`${BASE_URL}/communities`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401 || res.status === 403) {
+        router.replace('/sign-in');
+        return;
+      }
+      const data = await res.json();
+      setCommunities(data);
+    } catch (e) {
+      setError('Could not load communities.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleJoin = async (community: Community) => {
+    setJoiningId(community.id);
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const res = await fetch(`${BASE_URL}/communities/${community.id}/join`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.status === 400) {
+        router.replace('/(tabs)');
+        return;
+      }
+      if (res.status === 401 || res.status === 403) {
+        router.replace('/sign-in');
+        return;
+      }
+      if (!res.ok) {
+        setError(data.error || 'Could not join community.');
+        return;
+      }
+      await AsyncStorage.setItem(
+        'community',
+        JSON.stringify({ id: community.id, name: community.name }),
+      );
+      router.replace('/(tabs)');
+    } catch (e) {
+      setError('Could not join community.');
+    } finally {
+      setJoiningId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#000" />
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Choose Your Community</Text>
-      {/* TODO Erik: render community cards here with a Join button on each */}
-    </View>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Choose Your Community</Text>
+        <Text style={styles.subtitle}>Pick one to join and start posting</Text>
+      </View>
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      <FlatList
+        data={communities}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={styles.list}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <View style={styles.cardText}>
+              <Text style={styles.cardTitle}>{item.name}</Text>
+              {item.description ? (
+                <Text style={styles.cardDesc}>{item.description}</Text>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              style={[
+                styles.joinButton,
+                joiningId === item.id && styles.joinButtonDisabled,
+              ]}
+              onPress={() => handleJoin(item)}
+              disabled={joiningId !== null}
+              activeOpacity={0.8}
+            >
+              {joiningId === item.id ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={styles.joinButtonText}>Join</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  title:     { fontSize: 22, fontWeight: 'bold', marginBottom: 16 },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF' },
+  header: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 16 },
+  title: { fontSize: 32, fontWeight: '800', color: '#1A1A1A', letterSpacing: -1, marginBottom: 6 },
+  subtitle: { fontSize: 15, color: '#666666' },
+  list: { paddingHorizontal: 24, paddingBottom: 32 },
+  card: {
+    backgroundColor: '#F2F2F7',
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cardText: { flex: 1, marginRight: 12 },
+  cardTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A', marginBottom: 4 },
+  cardDesc: { fontSize: 13, color: '#666666' },
+  joinButton: {
+    backgroundColor: '#000000',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 12,
+    minWidth: 64,
+    alignItems: 'center',
+  },
+  joinButtonDisabled: { opacity: 0.5 },
+  joinButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  errorText: { color: '#FF3B30', fontSize: 14, textAlign: 'center', marginBottom: 8 },
 });
