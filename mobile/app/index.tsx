@@ -1,39 +1,35 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
+import CustomButton from '@/components/CustomButton'; // Importing our new component!
 
 export default function WelcomeScreen() {
   const [isCheckingSession, setIsCheckingSession] = React.useState(true);
 
-  // ─── Start Session Check ──────────────────────────────────────────────
   useEffect(() => {
     const startSession = async () => {
       try {
-        // Artificial delay for UI demonstration
         setTimeout(() => setIsCheckingSession(false), 1000);
       } catch (error) {
         console.error("Session check failed", error);
         setIsCheckingSession(false);
       }
     };
-
     startSession();
   }, []);
 
   if (isCheckingSession) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#007AFF" />
+        <ActivityIndicator size="large" color="#000000" />
       </View>
     );
   }
 
-  // ─── Main UI ─────────────────────────────────────────────────────────
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
 
-        {/* App Logo & Welcome Text */}
         <View style={styles.headerContainer}>
           <Text style={styles.title}>ClosR</Text>
           <Text style={styles.subtitle}>
@@ -41,23 +37,18 @@ export default function WelcomeScreen() {
           </Text>
         </View>
 
-        {/* Authentication Action Buttons */}
+        {/* Clean, abstracted buttons! */}
         <View style={styles.buttonContainer}>
-          <TouchableOpacity
-            style={[styles.button, styles.signInButton]}
+          <CustomButton
+            title="Sign In"
+            variant="primary"
             onPress={() => router.push('/sign-in')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.signInText}>Sign In</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.button, styles.signUpButton]}
+          />
+          <CustomButton
+            title="Sign Up"
+            variant="secondary"
             onPress={() => router.push('/sign-up')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.signUpText}>Sign Up</Text>
-          </TouchableOpacity>
+          />
         </View>
 
       </View>
@@ -65,74 +56,12 @@ export default function WelcomeScreen() {
   );
 }
 
-// ─── Styles ─────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 48,
-  },
-  headerContainer: {
-    marginTop: '30%',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 52,
-    fontWeight: '800',
-    color: '#1A1A1A',
-    letterSpacing: -1.5,
-    marginBottom: 12,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#666666',
-    textAlign: 'center',
-    fontWeight: '400',
-  },
-  buttonContainer: {
-    width: '100%',
-    gap: 16,
-    marginBottom: 32,
-  },
-  button: {
-    width: '100%',
-    height: 56,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  signInButton: {
-    backgroundColor: '#000000',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  signInText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  signUpButton: {
-    backgroundColor: '#F2F2F7',
-    borderWidth: 1,
-    borderColor: '#E5E5EA',
-  },
-  signUpText: {
-    color: '#1A1A1A',
-    fontSize: 18,
-    fontWeight: '600',
-  },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF' },
+  content: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 48 },
+  headerContainer: { marginTop: '30%', alignItems: 'center' },
+  title: { fontSize: 52, fontWeight: '800', color: '#1A1A1A', letterSpacing: -1.5, marginBottom: 12 },
+  subtitle: { fontSize: 16, color: '#666666', textAlign: 'center', fontWeight: '400' },
+  buttonContainer: { width: '100%', gap: 16, marginBottom: 32 },
 });
