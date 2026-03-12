@@ -1,6 +1,6 @@
-const request = require("supertest");
-const express = require("express");
-const multer  = require("multer");
+import request from "supertest";
+import express from "express";
+import multer  from "multer";
 
 // ---------------------------------------------------------------------------
 // Minimal inline app — replace with require("../../app") once app.js is ready.
