@@ -22,12 +22,10 @@ const RULES = [
 ];
 
 // Returns { valid: true } or { valid: false, error: string }
-function validate(fields) {
+export function validate(fields) {
   for (const rule of RULES) {
     const error = rule(fields);
     if (error) return { valid: false, error };
   }
   return { valid: true };
 }
-
-module.exports = { validate };

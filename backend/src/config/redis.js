@@ -1,4 +1,4 @@
-const { createClient } = require('redis');
+import { createClient } from 'redis';
 
 const client = createClient({
   socket: {
@@ -12,4 +12,4 @@ client.on('error', (err) => console.error('Redis error:', err));
 // Connect once when the module is first loaded
 client.connect().catch((err) => console.error('Redis connect failed:', err));
 
-module.exports = client;
+export default client;
