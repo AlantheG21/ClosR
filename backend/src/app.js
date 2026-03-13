@@ -6,6 +6,8 @@ import authRoutes       from "./routes/authRoutes.js";
 import communityRoutes  from "./routes/communities.js";
 import postRoutes       from "./routes/posts.js";
 
+
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname  = dirname(__filename);
 
@@ -20,5 +22,9 @@ app.use("/uploads", express.static(join(__dirname, "..", "uploads")));
 app.use("/api/auth",    authRoutes);
 app.use("/communities", communityRoutes);
 app.use("/posts",       postRoutes);
+
+
+import validateInviteRoutes from "./routes/validateInvite.js";
+app.use("/api/validate-invite", validateInviteRoutes);
 
 export default app;
