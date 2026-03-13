@@ -5,13 +5,18 @@ import generateCode from "../utils/generateCode.js";
 import { sendVerificationEmail } from "../services/emailService.js";
 
 export async function register(req, res) {
-  const { email, password } = req.body;
+  const { email, password, inviteCode } = req.body;
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+  const apartment = await sql`
+    SELECT id FROM apartments WHERE invite_code = ${inviteCode}
+  `;
+
+  if (!apartment.length) {
+    return res.status(400).json({ error: "Invalid apartment code" });
+  }
 
   const code = generateCode();
-
-  const expires = new Date(Date.now() + 10 * 60 * 1000); // 10 min
+  const expires = new Date(Date.now() + 10 * 60 * 1000);
 
   await sql`
     INSERT INTO verification_codes (email, code, expires_at)
@@ -20,26 +25,42 @@ export async function register(req, res) {
 
   await sendVerificationEmail(email, code);
 
-  res.json({ message: "Verification code sent to email" });
+  res.json({ message: "Verification code sent" });
 }
 
 export async function verifyCode(req, res) {
-  const { email, code, password } = req.body;
+  const { email, code, password, inviteCode } = req.body;
 
   const record = await sql`
-    SELECT * FROM verification_codes
-    WHERE email = ${email} AND code = ${code}
+    SELECT *
+    FROM verification_codes
+    WHERE email = ${email}
+    AND code = ${code}
+    AND expires_at > NOW()
   `;
+  console.log('verifyCode body:', req.body);
 
   if (!record.length) {
-    return res.status(400).json({ error: "Invalid code" });
+    return res.status(400).json({ error: "Invalid or expired code" });
+  }
+
+  const apartment = await sql`
+    SELECT id FROM apartments WHERE invite_code = ${inviteCode}
+  `;
+
+  if (!apartment.length) {
+    return res.status(400).json({ error: "Invalid apartment code" });
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
   await sql`
-    INSERT INTO users (email, password, verified)
-    VALUES (${email}, ${hashedPassword}, true)
+    INSERT INTO users (email, password, verified, apartment_id)
+    VALUES (${email}, ${hashedPassword}, true, ${apartment[0].id})
+  `;
+
+  await sql`
+    DELETE FROM verification_codes WHERE email=${email}
   `;
 
   res.json({ message: "User registered successfully" });
@@ -49,7 +70,11 @@ export async function login(req, res) {
   const { email, password } = req.body;
 
   const users = await sql`
-    SELECT * FROM users WHERE email=${email}
+    SELECT u.*, a.name, a.units, a.floors
+    FROM users u
+    LEFT JOIN apartments a
+    ON u.apartment_id = a.id
+    WHERE u.email = ${email}
   `;
 
   if (!users.length) {
@@ -70,9 +95,16 @@ export async function login(req, res) {
     { expiresIn: "7d" }
   );
 
-  res.json({ token });
+  res.json({
+    token,
+    apartment: {
+      name: user.name,
+      units: user.units,
+      floors: user.floors
+    }
+  });
 }
 
-export function logout(req, res) {
-  res.json({ message: "Logged out" });
+export async function logout(_req, res) {
+  res.json({ message: "Logged out successfully" });
 }
