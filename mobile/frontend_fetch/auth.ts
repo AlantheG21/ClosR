@@ -1,0 +1,76 @@
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000';
+
+// ─── Validate Invite Code ─────────────────────────────────────────────────────
+
+export async function validateInvite(code: string) {
+  const res = await fetch(`${API_URL}/api/validate-invite`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: code.trim().toUpperCase() }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Invalid invite code.');
+  return data.apartment; // { id, name, units, floors, admin_name }
+}
+
+// ─── Register (sends verification code to email) ──────────────────────────────
+
+export async function registerUser(email: string, password: string, inviteCode: string) {
+  const res = await fetch(`${API_URL}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,                          // backend ignores this at register step
+      inviteCode: inviteCode.trim().toUpperCase(),
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Registration failed.');
+  return data.message; // "Verification code sent"
+}
+
+// ─── Verify Email Code (creates the user) ────────────────────────────────────
+
+export async function verifyEmail(
+  email: string,
+  code: string,
+  password: string,
+  inviteCode: string,
+) {
+  const res = await fetch(`${API_URL}/api/auth/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email:      email.trim().toLowerCase(),
+      code:       code.trim(),
+      password,                          // needed so backend can hash & store it
+      inviteCode: inviteCode.trim().toUpperCase(),
+    }),
+  });
+  const data = await res.json();
+  console.log('verifying with', { email, code, password, inviteCode });
+  if (!res.ok) throw new Error(data.error ?? 'Verification failed.');
+  return data.message; // "User registered successfully"
+}
+
+// ─── Login ────────────────────────────────────────────────────────────────────
+
+export type LoginResponse = {
+  token: string;
+  apartment: { name: string | null; units: number | null; floors: number | null };
+};
+
+export async function loginUser(email: string, password: string): Promise<LoginResponse> {
+  const res = await fetch(`${API_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Login failed.');
+  return data; // { token, apartment }
+}
