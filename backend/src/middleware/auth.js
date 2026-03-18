@@ -27,25 +27,3 @@ export function authenticateToken(req, res, next) {
     next();
   });
 }
-
-// =============================================================================
-// requireSameCommunity
-// Use on routes that return community-specific data (e.g. feed, posts).
-// Ensures the authenticated user belongs to the community in the URL param.
-//
-// NOTE: community_id is not in the JWT payload — it is fetched from the DB
-// by the route handler before this middleware is useful. This guard is
-// intended for future routes where community_id is available on req.user
-// after an upstream middleware populates it.
-//
-// Usage: router.get('/:id/feed', authenticateToken, requireSameCommunity, handler)
-// =============================================================================
-export function requireSameCommunity(req, res, next) {
-  const requestedCommunityId = parseInt(req.params.id, 10);
-  const userCommunityId      = req.user.community_id;
-
-  if (!userCommunityId || userCommunityId !== requestedCommunityId) {
-    return res.status(403).json({ error: 'Access denied: you do not belong to this community' });
-  }
-  next();
-}
