@@ -5,7 +5,14 @@
 // the RULES array. The validate() function never needs to change.
 // =============================================================================
 
-const ALLOWED_EXPIRY_HOURS = new Set([1, 6, 24, 48]);
+const EXPIRY_MAP = {
+  '1h':  1  * 60 * 60,
+  '6h':  6  * 60 * 60,
+  '24h': 24 * 60 * 60,
+  '48h': 48 * 60 * 60,
+};
+
+const DEFAULT_EXPIRY = '24h';
 
 // Each rule is a function: (fields) => string | null
 // Returns an error message string, or null if the rule passes.
@@ -15,17 +22,19 @@ const RULES = [
       ? 'content is required and cannot be empty'
       : null,
 
-  ({ expiresInHours }) =>
-    !ALLOWED_EXPIRY_HOURS.has(Number(expiresInHours))
-      ? `expiresInHours must be one of: ${[...ALLOWED_EXPIRY_HOURS].join(', ')}`
+  ({ expiration_option }) =>
+    expiration_option !== undefined && !EXPIRY_MAP[expiration_option]
+      ? `expiration_option must be one of: ${Object.keys(EXPIRY_MAP).join(', ')}`
       : null,
 ];
 
-// Returns { valid: true } or { valid: false, error: string }
+// Returns { valid: true, ttlSeconds: number } or { valid: false, error: string }
 export function validate(fields) {
   for (const rule of RULES) {
     const error = rule(fields);
     if (error) return { valid: false, error };
   }
-  return { valid: true };
+
+  const option = fields.expiration_option || DEFAULT_EXPIRY;
+  return { valid: true, ttlSeconds: EXPIRY_MAP[option] };
 }

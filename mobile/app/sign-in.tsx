@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, router } from 'expo-router';
 import CustomButton from '@/components/CustomButton';
 import BackButton from '@/components/BackButton';
@@ -30,9 +31,9 @@ export default function SignInScreen() {
     setError('');
 
     try {
-      const data = await loginUser(email, password); // ← fixed: two args, not an object
-      // TODO: persist data.token with AsyncStorage or SecureStore
-      router.replace('/community-list');
+      const data = await loginUser(email, password);
+      await AsyncStorage.setItem('token', data.token);
+      router.replace('/create-post'); // TODO: Replace with feed  or homepage screen
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : 'Could not connect to the server.');
     } finally {

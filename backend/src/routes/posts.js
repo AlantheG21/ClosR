@@ -18,8 +18,8 @@ router.use(authenticateToken);
 // request as the text fields. If no image is attached, image_url is null.
 //
 // Body fields:
-//   content       (string, required)
-//   expiresInHours (number, required — one of 1, 6, 24, 48)
+//   content          (string, required)
+//   expiration_option (string, optional — one of '1h', '6h', '24h', '48h'; defaults to '24h')
 //
 // File field (optional):
 //   image         (jpg or png, max 5 MB)
@@ -35,42 +35,41 @@ router.post('/', (req, res) => {
       return res.status(400).json({ error: uploadErr.message });
     }
 
-    const { content, expiresInHours } = req.body;
+    const { content, expiration_option } = req.body;
     const userId = req.user.userId;
 
-    // 1. Validate text fields (TC-05.3: empty content → error)
-    const { valid, error } = validate({ content, expiresInHours });
+    // 1. Validate text fields (TC-04.3: empty content → error)
+    const { valid, error, ttlSeconds } = validate({ content, expiration_option });
     if (!valid) {
       return res.status(400).json({ error });
     }
 
     try {
-      // 2. Fetch user's community_id from DB
-      const [user] = await sql`SELECT community_id FROM users WHERE id = ${userId}`;
+      // 2. Fetch user's apartment_id from DB
+      const [user] = await sql`SELECT apartment_id FROM users WHERE id = ${userId}`;
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
 
-      const { community_id } = user;
-      if (!community_id) {
-        return res.status(403).json({ error: 'You must join a community before posting' });
+      const { apartment_id } = user;
+      if (!apartment_id) {
+        return res.status(403).json({ error: 'You must enter a lock code before posting' });
       }
 
       // 3. Compute expiration timestamp
-      const expiresAt = new Date(Date.now() + Number(expiresInHours) * 60 * 60 * 1000);
+      const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
-      // 4. Build image URL — null when no file was uploaded (TC-05.1 vs TC-05.2)
+      // 4. Build image URL — null when no file was uploaded
       const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
-      // 5. Insert post into PostgreSQL (TC-05.4: correct user_id and community_id)
+      // 5. Insert post into PostgreSQL (TC-04.4: correct user_id and apartment_id)
       const [post] = await sql`
-        INSERT INTO posts (user_id, community_id, content, image_url, expires_at)
-        VALUES (${userId}, ${community_id}, ${content.trim()}, ${imageUrl}, ${expiresAt})
-        RETURNING id, user_id, community_id, content, image_url, expires_at, created_at
+        INSERT INTO posts (user_id, apartment_id, content, image_url, expires_at)
+        VALUES (${userId}, ${apartment_id}, ${content.trim()}, ${imageUrl}, ${expiresAt})
+        RETURNING id, user_id, apartment_id, content, image_url, expires_at, created_at
       `;
 
-      // 6. Set Redis TTL so the post key auto-expires (expiration timer requirement)
-      const ttlSeconds = Number(expiresInHours) * 60 * 60;
+      // 6. Set Redis TTL so the post key auto-expires
       await redis.set(`post:${post.id}`, JSON.stringify(post), { EX: ttlSeconds });
 
       return res.status(201).json(post);
@@ -84,30 +83,30 @@ router.post('/', (req, res) => {
 
 // -----------------------------------------------------------------------------
 // GET /posts
-// Returns all active (non-expired) posts for the authenticated user's community.
+// Returns all active (non-expired) posts for the authenticated user's apartment.
 // Uses expires_at in PostgreSQL as the source of truth.
 // -----------------------------------------------------------------------------
 router.get('/', async (req, res) => {
   const userId = req.user.userId;
 
   try {
-    // 1. Get user's community
-    const [user] = await sql`SELECT community_id FROM users WHERE id = ${userId}`;
+    // 1. Get user's apartment
+    const [user] = await sql`SELECT apartment_id FROM users WHERE id = ${userId}`;
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const { community_id } = user;
-    if (!community_id) {
-      return res.status(403).json({ error: 'You must join a community before viewing posts' });
+    const { apartment_id } = user;
+    if (!apartment_id) {
+      return res.status(403).json({ error: 'You must enter a lock code before viewing posts' });
     }
 
-    // 2. Return only posts that have not yet expired
+    // 2. Return only posts that have not yet expired (NULL expires_at = no expiry set)
     const posts = await sql`
-      SELECT id, user_id, community_id, content, image_url, expires_at, created_at
+      SELECT id, user_id, apartment_id, content, image_url, expires_at, created_at
       FROM posts
-      WHERE community_id = ${community_id}
-        AND expires_at   > NOW()
+      WHERE apartment_id = ${apartment_id}
+        AND (expires_at IS NULL OR expires_at > NOW())
       ORDER BY created_at DESC
     `;
 

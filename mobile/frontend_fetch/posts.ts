@@ -1,0 +1,56 @@
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000';
+
+export type Post = {
+  id:           string;
+  user_id:      string;
+  apartment_id: string;
+  content:      string;
+  image_url:    string | null;
+  expires_at:   string;
+  created_at:   string;
+};
+
+// ─── Create Post ──────────────────────────────────────────────────────────────
+
+export async function createPost(
+  token:            string,
+  content:          string,
+  expirationOption: string,
+  imageUri?:        string,
+  imageType?:       string,
+): Promise<Post> {
+  const body = new FormData();
+  body.append('content', content);
+  body.append('expiration_option', expirationOption);
+
+  if (imageUri) {
+    const ext = imageUri.split('.').pop()?.toLowerCase() ?? 'jpg';
+    body.append('image', {
+      uri:  imageUri,
+      type: imageType ?? 'image/jpeg',
+      name: `photo.${ext}`,
+    } as any);
+  }
+
+  const res = await fetch(`${API_URL}/posts`, {
+    method:  'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to create post.');
+  return data;
+}
+
+// ─── Get Posts ────────────────────────────────────────────────────────────────
+
+export async function getPosts(token: string): Promise<Post[]> {
+  const res = await fetch(`${API_URL}/posts`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to fetch posts.');
+  return data;
+}

@@ -5,41 +5,51 @@ async function seed() {
 
     console.log("Dropping old tables...");
 
+    // Drop in FK-safe order. apartments is intentionally excluded — existing
+    // apartment data is preserved. communities and join_history are removed
+    // as they belong to the old community-list model.
+    await sql`DROP TABLE IF EXISTS posts CASCADE`;
+    await sql`DROP TABLE IF EXISTS join_history CASCADE`;
+    await sql`DROP TABLE IF EXISTS communities CASCADE`;
     await sql`DROP TABLE IF EXISTS verification_codes CASCADE`;
     await sql`DROP TABLE IF EXISTS users CASCADE`;
-    await sql`DROP TABLE IF EXISTS apartments CASCADE`;
 
     console.log("Creating tables...");
 
     await sql`
-      CREATE TABLE IF NOT EXISTS apartments (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        name TEXT NOT NULL,
-        invite_code TEXT UNIQUE NOT NULL,
-        units INTEGER,
-        floors INTEGER,
-        admin_name TEXT,
-        created_at TIMESTAMP DEFAULT now()
-      )
-    `;
-
-    await sql`
       CREATE TABLE IF NOT EXISTS users (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        email TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL,
-        verified BOOLEAN DEFAULT false,
-        apartment_id UUID REFERENCES apartments(id),
-        created_at TIMESTAMP DEFAULT now()
+        id           UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
+        email        TEXT      UNIQUE NOT NULL,
+        password     TEXT      NOT NULL,
+        verified     BOOLEAN   DEFAULT false,
+        apartment_id UUID      REFERENCES apartments(id),
+        created_at   TIMESTAMP DEFAULT now()
       )
     `;
 
     await sql`
       CREATE TABLE IF NOT EXISTS verification_codes (
-        email TEXT NOT NULL,
-        code TEXT NOT NULL,
+        email      TEXT      NOT NULL,
+        code       TEXT      NOT NULL,
         expires_at TIMESTAMP NOT NULL
       )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS posts (
+        id           UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id      UUID      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        apartment_id UUID      NOT NULL REFERENCES apartments(id) ON DELETE CASCADE,
+        content      TEXT      NOT NULL,
+        image_url    VARCHAR,
+        expires_at   TIMESTAMP,
+        created_at   TIMESTAMP DEFAULT now()
+      )
+    `;
+
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_posts_apartment_created
+      ON posts (apartment_id, created_at DESC)
     `;
 
     console.log("Tables created successfully");
@@ -52,14 +62,3 @@ async function seed() {
 }
 
 seed();
-
-// console.log("Seeding apartment...");
-
-// await sql`
-// INSERT INTO apartments (name, invite_code, units, floors, admin_name)
-// VALUES ('Maplewood Apartments', 'MAPLE123', 142, 6, 'Maplewood Management')
-// ON CONFLICT (invite_code) DO NOTHING
-// `;
-
-// console.log("Done.");
-// process.exit();
