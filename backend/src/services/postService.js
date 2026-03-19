@@ -1,0 +1,19 @@
+import sql from '../config/db.js';
+
+// =============================================================================
+// PostService
+// Handles post-level DB operations called by background services.
+// Kept separate from the route handler so the expiry subscriber (and future
+// services) can call DB logic without going through HTTP.
+// =============================================================================
+
+// Deletes a single post by ID. Called by the Redis expiry subscriber when a
+// post:{id} key expires, meaning the post's TTL has elapsed.
+export async function deleteExpiredPost(postId) {
+  try {
+    await sql`DELETE FROM posts WHERE id = ${postId}`;
+    console.log(`[PostService] Deleted expired post: ${postId}`);
+  } catch (err) {
+    console.error(`[PostService] Failed to delete expired post ${postId}:`, err);
+  }
+}
