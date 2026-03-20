@@ -108,3 +108,15 @@ export async function login(req, res) {
 export async function logout(_req, res) {
   res.json({ message: "Logged out successfully" });
 }
+
+export async function getMe(req, res) {
+  const users = await sql`
+    SELECT email FROM users WHERE id = ${req.user.userId}
+  `;
+
+  if (!users.length) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  res.json({ email: users[0].email });
+}
