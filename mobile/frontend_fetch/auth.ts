@@ -61,6 +61,15 @@ export type LoginResponse = {
   apartment: { name: string | null; units: number | null; floors: number | null };
 };
 
+export async function getMe(token: string): Promise<{ email: string }> {
+  const res = await fetch(`${API_URL}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to fetch user.');
+  return data;
+}
+
 export async function loginUser(email: string, password: string): Promise<LoginResponse> {
   const res = await fetch(`${API_URL}/api/auth/login`, {
     method: 'POST',
