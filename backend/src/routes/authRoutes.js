@@ -4,7 +4,9 @@ import {
   verifyCode,
   login,
   logout,
-  getMe
+  getMe,
+  forgotPassword,
+  resetPassword
 } from "../controllers/authController.js";
 import { authenticateToken } from "../middleware/auth.js";
 
@@ -15,5 +17,7 @@ router.post("/verify", verifyCode);
 router.post("/login", login);
 router.post("/logout", logout);
 router.get("/me", authenticateToken, getMe);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password", resetPassword);
 
 export default router;

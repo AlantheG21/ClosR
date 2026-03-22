@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import sql from "../config/db.js";
 import generateCode from "../utils/generateCode.js";
-import { sendVerificationEmail } from "../services/emailService.js";
+import { sendVerificationEmail, sendPasswordResetEmail } from "../services/emailService.js";
 
 export async function register(req, res) {
   const { email, password, inviteCode } = req.body;
@@ -119,4 +119,60 @@ export async function getMe(req, res) {
   }
 
   res.json({ email: users[0].email });
+}
+
+export async function forgotPassword(req, res) {
+  const { email } = req.body;
+
+  const users = await sql`SELECT id FROM users WHERE email = ${email}`;
+  if (!users.length) {
+    return res.status(404).json({ error: "No account found with that email" });
+  }
+
+  const code = generateCode();
+  const expires = new Date(Date.now() + 10 * 60 * 1000);
+
+  await sql`DELETE FROM verification_codes WHERE email = ${email}`;
+  await sql`
+    INSERT INTO verification_codes (email, code, expires_at)
+    VALUES (${email}, ${code}, ${expires})
+  `;
+
+  await sendPasswordResetEmail(email, code);
+
+  res.json({ message: "Password reset code sent to your email" });
+}
+
+export async function resetPassword(req, res) {
+  const { email, code, newPassword } = req.body;
+
+  if (!newPassword || newPassword.length < 8) {
+    return res.status(400).json({ error: "Password must be at least 8 characters" });
+  }
+
+  const record = await sql`
+    SELECT * FROM verification_codes
+    WHERE email = ${email} AND code = ${code} AND expires_at > NOW()
+  `;
+
+  if (!record.length) {
+    return res.status(400).json({ error: "Invalid or expired code" });
+  }
+
+  const users = await sql`SELECT password FROM users WHERE email = ${email}`;
+  if (!users.length) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  const isSamePassword = await bcrypt.compare(newPassword, users[0].password);
+  if (isSamePassword) {
+    return res.status(400).json({ error: "New password cannot be the same as your old password" });
+  }
+
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+  await sql`UPDATE users SET password = ${hashedPassword} WHERE email = ${email}`;
+  await sql`DELETE FROM verification_codes WHERE email = ${email}`;
+
+  res.json({ message: "Password updated successfully" });
 }

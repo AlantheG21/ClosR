@@ -54,6 +54,32 @@ export async function verifyEmail(
   return data.message; // "User registered successfully"
 }
 
+// ─── Forgot Password (sends reset code to email) ─────────────────────────────
+
+export async function forgotPassword(email: string) {
+  const res = await fetch(`${API_URL}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to send reset code.');
+  return data.message;
+}
+
+// ─── Reset Password ───────────────────────────────────────────────────────────
+
+export async function resetPassword(email: string, code: string, newPassword: string) {
+  const res = await fetch(`${API_URL}/api/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), code: code.trim(), newPassword }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to reset password.');
+  return data.message;
+}
+
 // ─── Login ────────────────────────────────────────────────────────────────────
 
 export type LoginResponse = {
