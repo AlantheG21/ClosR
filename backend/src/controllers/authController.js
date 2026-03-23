@@ -111,14 +111,51 @@ export async function logout(_req, res) {
 
 export async function getMe(req, res) {
   const users = await sql`
-    SELECT email FROM users WHERE id = ${req.user.userId}
+    SELECT id, email, display_name, apartment_number, residents_count, interests
+    FROM users WHERE id = ${req.user.userId}
   `;
 
   if (!users.length) {
     return res.status(404).json({ error: "User not found" });
   }
 
-  res.json({ email: users[0].email });
+  res.json(users[0]);
+}
+
+export async function updateProfile(req, res) {
+  const { display_name, apartment_number, residents_count, interests } = req.body;
+
+  const users = await sql`
+    UPDATE users
+    SET
+      display_name     = ${display_name     ?? null},
+      apartment_number = ${apartment_number ?? null},
+      residents_count  = ${residents_count  ?? null},
+      interests        = ${interests        ?? null}
+    WHERE id = ${req.user.userId}
+    RETURNING id, email, display_name, apartment_number, residents_count, interests
+  `;
+
+  if (!users.length) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  res.json(users[0]);
+}
+
+export async function getUserProfile(req, res) {
+  const { userId } = req.params;
+
+  const users = await sql`
+    SELECT id, email, display_name, apartment_number, residents_count, interests
+    FROM users WHERE id = ${userId}
+  `;
+
+  if (!users.length) {
+    return res.status(404).json({ error: "User not found" });
+  }
+
+  res.json(users[0]);
 }
 
 export async function forgotPassword(req, res) {
