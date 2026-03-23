@@ -87,12 +87,44 @@ export type LoginResponse = {
   apartment: { name: string | null; units: number | null; floors: number | null };
 };
 
-export async function getMe(token: string): Promise<{ email: string }> {
+export type UserProfile = {
+  id: string;
+  email: string;
+  display_name: string | null;
+  apartment_number: string | null;
+  residents_count: number | null;
+  interests: string | null;
+};
+
+export async function getMe(token: string): Promise<UserProfile> {
   const res = await fetch(`${API_URL}/api/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? 'Failed to fetch user.');
+  return data;
+}
+
+export async function updateProfile(
+  token: string,
+  profile: Pick<UserProfile, 'display_name' | 'apartment_number' | 'residents_count' | 'interests'>,
+): Promise<UserProfile> {
+  const res = await fetch(`${API_URL}/api/auth/profile`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(profile),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to update profile.');
+  return data;
+}
+
+export async function getUserProfile(token: string, userId: string): Promise<UserProfile> {
+  const res = await fetch(`${API_URL}/api/auth/users/${userId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to fetch profile.');
   return data;
 }
 
