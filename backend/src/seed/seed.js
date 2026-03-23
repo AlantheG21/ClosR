@@ -18,12 +18,16 @@ async function seed() {
 
     await sql`
       CREATE TABLE IF NOT EXISTS users (
-        id           UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
-        email        TEXT      UNIQUE NOT NULL,
-        password     TEXT      NOT NULL,
-        verified     BOOLEAN   DEFAULT false,
-        apartment_id UUID      REFERENCES apartments(id),
-        created_at   TIMESTAMP DEFAULT now()
+        id               UUID      PRIMARY KEY DEFAULT gen_random_uuid(),
+        email            TEXT      UNIQUE NOT NULL,
+        password         TEXT      NOT NULL,
+        verified         BOOLEAN   DEFAULT false,
+        apartment_id     UUID      REFERENCES apartments(id),
+        display_name     TEXT,
+        apartment_number TEXT,
+        residents_count  INTEGER,
+        interests        TEXT,
+        created_at       TIMESTAMP DEFAULT now()
       )
     `;
 
