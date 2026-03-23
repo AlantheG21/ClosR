@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { getMe } from '@/frontend_fetch/auth';
+import ProfileScreen from '@/components/ProfileScreen';
 
 type Tab = 'feed' | 'chat' | 'notices' | 'profile' | 'post';
 
@@ -92,8 +93,8 @@ export default function HomeLayout() {
       try {
         const token = await AsyncStorage.getItem('token');
         if (!token) { setUsername('Resident'); return; }
-        const { email } = await getMe(token);
-        setUsername(email.split('@')[0]);
+        const { display_name, email } = await getMe(token);
+        setUsername(display_name || email.split('@')[0]);
       } catch (e) {
         setUsername('Resident');
       } finally {
@@ -156,7 +157,11 @@ export default function HomeLayout() {
 
       {/* Content */}
       <View style={styles.content}>
-        <Text style={styles.emptyText}>No content yet.</Text>
+        {activeTab === 'profile' ? (
+          <ProfileScreen />
+        ) : (
+          <Text style={styles.emptyText}>No content yet.</Text>
+        )}
       </View>
 
       {/* Verified Resident strip */}
@@ -227,7 +232,7 @@ const styles = StyleSheet.create({
   pillText:       { fontSize: 14, fontWeight: '600', color: '#6B6B6B' },
   pillTextActive: { color: '#FFFFFF' },
 
-  content:   { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  content:   { flex: 1},
   emptyText: { fontSize: 15, color: '#ADADAD' },
 
   verifiedStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E5E5EA' },
