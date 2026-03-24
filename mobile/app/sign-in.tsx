@@ -33,7 +33,7 @@ export default function SignInScreen() {
     try {
       const data = await loginUser(email, password);
       await AsyncStorage.setItem('token', data.token);
-      router.replace('/create-post'); // TODO: Replace with feed  or homepage screen
+      router.replace('/(tabs)');
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : 'Could not connect to the server.');
     } finally {
