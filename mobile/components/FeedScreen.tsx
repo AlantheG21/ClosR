@@ -13,13 +13,13 @@ import { router } from 'expo-router';
 import { getPosts, Post } from '@/frontend_fetch/posts';
 import PostCard from '@/components/PostCard';
 
-const POLL_INTERVAL_MS = 30 * 1000; // 30 seconds
+const POLL_INTERVAL_MS = 30 * 1000; // 30 seconds — re-fetches posts from server
 
 export default function FeedScreen() {
-  const [posts,     setPosts]     = useState<Post[]>([]);
-  const [loading,   setLoading]   = useState(true);
+  const [posts,      setPosts]      = useState<Post[]>([]);
+  const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error,     setError]     = useState('');
+  const [error,      setError]      = useState('');
 
   const fetchPosts = useCallback(async (showRefreshing = false) => {
     try {
@@ -49,7 +49,7 @@ export default function FeedScreen() {
     return () => clearInterval(interval);
   }, [fetchPosts]);
 
-  // ── Loading ──────────────────────────────────────────────────────
+// ── Loading ──────────────────────────────────────────────────────
   if (loading) {
     return (
       <View style={styles.centered}>
