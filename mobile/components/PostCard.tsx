@@ -15,8 +15,8 @@ import { getTimeRemaining, getTimeAgo } from '@/utils/timeUtils';
 // =============================================================================
 
 type PostCardProps = {
-  post: Post;
-  authorName?: string;        // defaults to 'Resident' until SC-06 joins users
+  post:        Post;
+  authorName?: string; // defaults to 'Resident' until SC-06 joins users
   // Future interaction hooks — uncomment when implementing
   // onLike?:    (postId: string) => void;
   // onComment?: (postId: string) => void;
@@ -37,6 +37,7 @@ export default function PostCard({ post, authorName = 'Resident' }: PostCardProp
   const timeAgo       = getTimeAgo(post.created_at);
   const timeRemaining = getTimeRemaining(post.expires_at);
   const imageUri      = post.image_url ? `${BASE_URL}${post.image_url}` : null;
+
 
   return (
     <View style={styles.card}>
