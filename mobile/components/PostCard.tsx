@@ -38,7 +38,6 @@ export default function PostCard({ post, authorName = 'Resident' }: PostCardProp
   const timeRemaining = getTimeRemaining(post.expires_at);
   const imageUri      = post.image_url ? `${BASE_URL}${post.image_url}` : null;
 
-
   return (
     <View style={styles.card}>
 
