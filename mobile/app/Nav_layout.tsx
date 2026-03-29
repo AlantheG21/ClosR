@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { getMe } from '@/frontend_fetch/auth';
 import ProfileScreen from '@/components/ProfileScreen';
+import FeedScreen from '@/components/FeedScreen';
 
 type Tab = 'feed' | 'chat' | 'notices' | 'profile' | 'post';
 
@@ -82,6 +83,14 @@ const ProfileIcon = ({ active }: { active: boolean }) => (
   </View>
 );
 
+// ── Content renderer ───────────────────────────────────────────────
+// Add a new case here when Chat or Notices are implemented.
+function renderContent(tab: Tab) {
+  if (tab === 'profile') return <ProfileScreen />;
+  if (tab === 'feed')    return <FeedScreen />;
+  return <Text style={styles.emptyText}>No content yet.</Text>;
+}
+
 // ── Main Component ─────────────────────────────────────────────────
 export default function HomeLayout() {
   const [activeTab, setActiveTab] = useState<Tab>('feed');
@@ -157,11 +166,7 @@ export default function HomeLayout() {
 
       {/* Content */}
       <View style={styles.content}>
-        {activeTab === 'profile' ? (
-          <ProfileScreen />
-        ) : (
-          <Text style={styles.emptyText}>No content yet.</Text>
-        )}
+        {renderContent(activeTab)}
       </View>
 
       {/* Verified Resident strip */}

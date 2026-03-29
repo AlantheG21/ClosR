@@ -17,3 +17,21 @@ export async function deleteExpiredPost(postId) {
     console.error(`[PostService] Failed to delete expired post ${postId}:`, err);
   }
 }
+
+// Deletes all posts whose expires_at has already passed. Called once on server
+// startup to clean up any posts that expired while the server was offline
+// (i.e. the Redis subscriber missed the TTL event).
+export async function deleteAllExpiredPosts() {
+  try {
+    const result = await sql`
+      DELETE FROM posts
+      WHERE expires_at IS NOT NULL AND expires_at < NOW()
+      RETURNING id
+    `;
+    if (result.length > 0) {
+      console.log(`[PostService] Startup cleanup: deleted ${result.length} expired post(s)`);
+    }
+  } catch (err) {
+    console.error('[PostService] Startup cleanup failed:', err);
+  }
+}
