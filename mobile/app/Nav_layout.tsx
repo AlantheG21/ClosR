@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { getMe } from '@/frontend_fetch/auth';
 import ProfileScreen from '@/components/ProfileScreen';
 import FeedScreen from '@/components/FeedScreen';
+import CommunityChat from '@/components/CommunityChat';
 
 type Tab = 'feed' | 'chat' | 'notices' | 'profile' | 'post';
 
@@ -88,6 +89,7 @@ const ProfileIcon = ({ active }: { active: boolean }) => (
 function renderContent(tab: Tab) {
   if (tab === 'profile') return <ProfileScreen />;
   if (tab === 'feed')    return <FeedScreen />;
+  if (tab === 'chat')    return <CommunityChat />;
   return <Text style={styles.emptyText}>No content yet.</Text>;
 }
 
