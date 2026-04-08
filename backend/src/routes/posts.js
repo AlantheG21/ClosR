@@ -6,6 +6,7 @@ import upload   from '../middleware/upload.js';
 import supabase from '../config/supabaseStorage.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { validate }          from '../validators/postValidator.js';
+import { getIo }             from '../config/socket.js';
 
 const router = express.Router();
 
@@ -47,8 +48,8 @@ router.post('/', (req, res) => {
     }
 
     try {
-      // 2. Fetch user's apartment_id from DB
-      const [user] = await sql`SELECT apartment_id FROM users WHERE id = ${userId}`;
+      // 2. Fetch user's apartment_id and display_name from DB
+      const [user] = await sql`SELECT apartment_id, display_name FROM users WHERE id = ${userId}`;
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
@@ -90,6 +91,13 @@ router.post('/', (req, res) => {
       // 6. Set Redis TTL so the post key auto-expires
       await redis.set(`post:${post.id}`, JSON.stringify(post), { EX: ttlSeconds });
 
+      // 7. Notify community room of new post in real time
+      try {
+        getIo().to(apartment_id).emit('new_post', { ...post, author_name: user.display_name ?? null });
+      } catch (e) {
+        console.error('Socket emit error (new_post):', e);
+      }
+
       return res.status(201).json(post);
 
     } catch (err) {
@@ -119,13 +127,17 @@ router.get('/', async (req, res) => {
       return res.status(403).json({ error: 'You must enter a lock code before viewing posts' });
     }
 
-    // 2. Return only posts that have not yet expired (NULL expires_at = no expiry set)
+    // 2. Return only posts that have not yet expired, with author name
     const posts = await sql`
-      SELECT id, user_id, apartment_id, content, image_url, expires_at, created_at
-      FROM posts
-      WHERE apartment_id = ${apartment_id}
-        AND (expires_at IS NULL OR expires_at > NOW())
-      ORDER BY created_at DESC
+      SELECT
+        p.id, p.user_id, p.apartment_id, p.content,
+        p.image_url, p.expires_at, p.created_at,
+        u.display_name AS author_name
+      FROM posts p
+      JOIN users u ON u.id = p.user_id
+      WHERE p.apartment_id = ${apartment_id}
+        AND (p.expires_at IS NULL OR p.expires_at > NOW())
+      ORDER BY p.created_at DESC
     `;
 
     return res.json(posts);

@@ -1,5 +1,6 @@
 import { createClient } from 'redis';
 import { deleteExpiredPost } from './postService.js';
+import { getIo } from '../config/socket.js';
 
 // =============================================================================
 // Redis Expiry Subscriber
@@ -31,11 +32,19 @@ export async function startExpirySubscriber() {
   await subscriber.sendCommand(['CONFIG', 'SET', 'notify-keyspace-events', 'Ex']);
 
   // Subscribe to the expired key event channel for DB 0
-  await subscriber.subscribe('__keyevent@0__:expired', (key) => {
+  await subscriber.subscribe('__keyevent@0__:expired', async (key) => {
     if (!key.startsWith('post:')) return;
 
     const postId = key.slice('post:'.length);
-    deleteExpiredPost(postId);
+    const apartmentId = await deleteExpiredPost(postId);
+
+    if (apartmentId) {
+      try {
+        getIo().to(apartmentId).emit('post_expired', { postId });
+      } catch (e) {
+        console.error('[RedisSubscriber] Socket emit failed:', e);
+      }
+    }
   });
 
   console.log('[RedisSubscriber] Listening for expired post keys...');
