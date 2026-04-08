@@ -11,10 +11,12 @@ import sql from '../config/db.js';
 // post:{id} key expires, meaning the post's TTL has elapsed.
 export async function deleteExpiredPost(postId) {
   try {
-    await sql`DELETE FROM posts WHERE id = ${postId}`;
+    const result = await sql`DELETE FROM posts WHERE id = ${postId} RETURNING apartment_id`;
     console.log(`[PostService] Deleted expired post: ${postId}`);
+    return result[0]?.apartment_id;
   } catch (err) {
     console.error(`[PostService] Failed to delete expired post ${postId}:`, err);
+    return undefined;
   }
 }
 
