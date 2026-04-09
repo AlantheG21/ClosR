@@ -10,7 +10,8 @@
     "test:community": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/community.test.js",
     "test:nirajan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan",
     "test:reset-password": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/invite_reset_password.test.js",
-    "test:alan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Alan"
+    "test:alan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Alan",
+    "test:chat": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/chat.test.js"
   },
   "jest": {
     "testMatch": [
@@ -35,8 +36,9 @@
     "socket.io": "^4.8.3"
   },
   "devDependencies": {
-    "jest": "^30.2.0",
+    "jest": "^30.3.0",
     "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.3",
     "supertest": "^7.2.2"
   }
 }
