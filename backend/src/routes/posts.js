@@ -1,7 +1,9 @@
 import express  from 'express';
+import path     from 'path';
 import sql      from '../config/db.js';
 import redis    from '../config/redis.js';
 import upload   from '../middleware/upload.js';
+import supabase from '../config/supabaseStorage.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { validate }          from '../validators/postValidator.js';
 import { getIo }             from '../config/socket.js';
@@ -19,7 +21,7 @@ router.use(authenticateToken);
 // request as the text fields. If no image is attached, image_url is null.
 //
 // Body fields:
-//   content          (string, required)
+//   content           (string, required)
 //   expiration_option (string, optional — one of '1h', '6h', '24h', '48h'; defaults to '24h')
 //
 // File field (optional):
@@ -60,8 +62,24 @@ router.post('/', (req, res) => {
       // 3. Compute expiration timestamp
       const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
-      // 4. Build image URL — null when no file was uploaded
-      const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
+      // 4. Upload image to Supabase Storage and get public URL — null if no file
+      let imageUrl = null;
+      if (req.file) {
+        const ext      = path.extname(req.file.originalname).toLowerCase() || '.jpg';
+        const filename = `${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('post-images')
+          .upload(filename, req.file.buffer, { contentType: req.file.mimetype });
+
+        if (uploadError) {
+          console.error('Supabase Storage upload error:', uploadError);
+          return res.status(500).json({ error: 'Image upload failed' });
+        }
+
+        const { data } = supabase.storage.from('post-images').getPublicUrl(filename);
+        imageUrl = data.publicUrl;
+      }
 
       // 5. Insert post into PostgreSQL (TC-04.4: correct user_id and apartment_id)
       const [post] = await sql`
