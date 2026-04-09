@@ -8,6 +8,7 @@ export type Post = {
   image_url:    string | null;
   expires_at:   string;
   created_at:   string;
+  author_name:  string | null;
 };
 
 // ─── Create Post ──────────────────────────────────────────────────────────────

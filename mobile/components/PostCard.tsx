@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
-import { BASE_URL } from '@/constants/api';
 import { Post } from '@/frontend_fetch/posts';
 import { getTimeRemaining, getTimeAgo } from '@/utils/timeUtils';
 
@@ -15,8 +14,7 @@ import { getTimeRemaining, getTimeAgo } from '@/utils/timeUtils';
 // =============================================================================
 
 type PostCardProps = {
-  post:        Post;
-  authorName?: string; // defaults to 'Resident' until SC-06 joins users
+  post: Post;
   // Future interaction hooks — uncomment when implementing
   // onLike?:    (postId: string) => void;
   // onComment?: (postId: string) => void;
@@ -32,11 +30,12 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-export default function PostCard({ post, authorName = 'Resident' }: PostCardProps) {
+export default function PostCard({ post }: PostCardProps) {
+  const authorName    = post.author_name ?? 'Resident';
   const initials      = getInitials(authorName);
   const timeAgo       = getTimeAgo(post.created_at);
   const timeRemaining = getTimeRemaining(post.expires_at);
-  const imageUri      = post.image_url ? `${BASE_URL}${post.image_url}` : null;
+  const imageUri      = post.image_url ?? null;
 
   return (
     <View style={styles.card}>

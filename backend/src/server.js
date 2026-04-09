@@ -107,6 +107,8 @@ server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
 
+httpServer.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
 startExpirySubscriber().catch((err) =>
   console.error('Failed to start Redis expiry subscriber:', err)
 );

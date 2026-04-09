@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,17 +9,18 @@ import {
   RefreshControl,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { io, Socket } from 'socket.io-client';
 import { router } from 'expo-router';
 import { getPosts, Post } from '@/frontend_fetch/posts';
 import PostCard from '@/components/PostCard';
-
-const POLL_INTERVAL_MS = 30 * 1000; // 30 seconds — re-fetches posts from server
+import { BASE_URL } from '@/constants/api';
 
 export default function FeedScreen() {
   const [posts,      setPosts]      = useState<Post[]>([]);
   const [loading,    setLoading]    = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error,      setError]      = useState('');
+  const socketRef = useRef<Socket | null>(null);
 
   const fetchPosts = useCallback(async (showRefreshing = false) => {
     try {
@@ -42,14 +43,41 @@ export default function FeedScreen() {
     }
   }, []);
 
-  // Initial fetch + poll every 30s so expired posts disappear without manual refresh
+  // Connect socket and listen for real-time events
+  useEffect(() => {
+    let mounted = true;
+
+    async function connectSocket() {
+      const token = await AsyncStorage.getItem('token');
+      if (!token || !mounted) return;
+
+      const socket = io(BASE_URL, { auth: { token } });
+      socketRef.current = socket;
+
+      socket.on('new_post', (post: Post) => {
+        if (mounted) setPosts(prev => [post, ...prev]);
+      });
+
+      socket.on('post_expired', ({ postId }: { postId: string }) => {
+        if (mounted) setPosts(prev => prev.filter(p => p.id !== postId));
+      });
+    }
+
+    connectSocket();
+
+    return () => {
+      mounted = false;
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+    };
+  }, []);
+
+  // Initial fetch
   useEffect(() => {
     fetchPosts();
-    const interval = setInterval(() => fetchPosts(), POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
   }, [fetchPosts]);
 
-// ── Loading ──────────────────────────────────────────────────────
+  // ── Loading ──────────────────────────────────────────────────────
   if (loading) {
     return (
       <View style={styles.centered}>
