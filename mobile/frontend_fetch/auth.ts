@@ -84,6 +84,7 @@ export async function resetPassword(email: string, code: string, newPassword: st
 
 export type LoginResponse = {
   token: string;
+  role: 'tenant' | 'admin';
   apartment: { name: string | null; units: number | null; floors: number | null };
 };
 
