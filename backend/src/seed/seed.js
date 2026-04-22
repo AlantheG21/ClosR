@@ -22,6 +22,7 @@ async function seed() {
         email            TEXT      UNIQUE NOT NULL,
         password         TEXT      NOT NULL,
         verified         BOOLEAN   DEFAULT false,
+        role             TEXT      NOT NULL DEFAULT 'tenant',
         apartment_id     UUID      REFERENCES apartments(id),
         display_name     TEXT,
         apartment_number TEXT,

@@ -70,7 +70,7 @@ export async function login(req, res) {
   const { email, password } = req.body;
 
   const users = await sql`
-    SELECT u.*, a.name, a.units, a.floors
+    SELECT u.id, u.password, u.role, a.name, a.units, a.floors
     FROM users u
     LEFT JOIN apartments a
     ON u.apartment_id = a.id
@@ -97,6 +97,7 @@ export async function login(req, res) {
 
   res.json({
     token,
+    role: user.role,
     apartment: {
       name: user.name,
       units: user.units,
