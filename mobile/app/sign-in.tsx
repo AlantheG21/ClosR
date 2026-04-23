@@ -10,7 +10,8 @@ import {
   Platform,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useNavigation } from 'expo-router';
+import { CommonActions } from '@react-navigation/native';
 import CustomButton from '@/components/CustomButton';
 import BackButton from '@/components/BackButton';
 import { loginUser } from '@/frontend_fetch/auth';
@@ -18,6 +19,7 @@ import { loginUser } from '@/frontend_fetch/auth';
 type Role = 'tenant' | 'admin';
 
 export default function SignInScreen() {
+  const navigation = useNavigation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [selectedRole, setSelectedRole] = useState<Role>('tenant');
@@ -40,11 +42,12 @@ export default function SignInScreen() {
         return;
       }
       await AsyncStorage.setItem('token', data.token);
-      if (data.role === 'admin') {
-        router.replace('/admin');
-      } else {
-        router.replace('/(tabs)');
-      }
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: data.role === 'admin' ? 'admin' : '(tabs)' }],
+        })
+      );
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : 'Could not connect to the server.');
     } finally {
@@ -117,6 +120,12 @@ export default function SignInScreen() {
               variant="primary"
             />
           </View>
+
+          <TouchableOpacity style={styles.signUpLink} onPress={() => router.replace('/sign-up')}>
+            <Text style={styles.signUpLinkText}>
+              Don't have an account? <Text style={styles.signUpLinkBold}>Sign Up</Text>
+            </Text>
+          </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -140,4 +149,7 @@ const styles = StyleSheet.create({
   forgotPasswordText:    { color: '#666666', fontSize: 14, fontWeight: '500' },
   errorText:             { color: '#C62828', fontSize: 14, marginBottom: 16, textAlign: 'center' },
   buttonWrapper:         { marginTop: 8 },
+  signUpLink:            { marginTop: 24, alignSelf: 'center' },
+  signUpLinkText:        { fontSize: 14, color: '#666666' },
+  signUpLinkBold:        { color: '#1A1A1A', fontWeight: '700' },
 });

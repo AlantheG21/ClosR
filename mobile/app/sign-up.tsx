@@ -21,8 +21,8 @@ export default function SignUpScreen() {
   const [error, setError]         = useState('');
 
   const handleRegister = async () => {
-    if (!email.trim() || !password || !inviteCode.trim()) {
-      setError('Enter email, password, and invite code.');
+    if (!username.trim() || !email.trim() || !password || !inviteCode.trim()) {
+      setError('Enter username, email, password, and invite code.');
       return;
     }
     setLoading(true);
@@ -38,6 +38,22 @@ export default function SignUpScreen() {
     }
   };
 
+  const handleBack = () => {
+    if (step === 'confirm') {
+      setUsername('');
+      setEmail('');
+      setPassword('');
+      setInviteCode('');
+      setCode('');
+      setError('');
+      setStep('register');
+    } else if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+
   const handleConfirm = async () => {
     if (!code.trim()) {
       setError('Enter the verification code sent to your email.');
@@ -48,7 +64,7 @@ export default function SignUpScreen() {
     try {
       // verifyEmail sends email + code + password + inviteCode so the backend
       // can hash the password and create the user in one step
-      await verifyEmail(email, code, password, inviteCode);
+      await verifyEmail(email, code, password, inviteCode, username.trim());
       Alert.alert('Success', 'Account created! Please sign in.');
       router.push('/sign-in');
     } catch (err) {
@@ -66,7 +82,7 @@ export default function SignUpScreen() {
           style={styles.content}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <BackButton />
+          <BackButton onPress={handleBack} />
 
           <View style={styles.headerContainer}>
             <Text style={styles.title}>Create Account</Text>
