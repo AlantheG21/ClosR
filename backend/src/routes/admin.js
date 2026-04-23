@@ -72,7 +72,7 @@ router.delete('/members/:userId', async (req, res) => {
       return res.status(403).json({ error: 'Cannot remove another admin' });
     }
 
-    await sql`UPDATE users SET apartment_id = NULL WHERE id = ${userId}`;
+    await sql`DELETE FROM users WHERE id = ${userId}`;
 
     res.json({ message: 'Member removed from apartment' });
   } catch (err) {
