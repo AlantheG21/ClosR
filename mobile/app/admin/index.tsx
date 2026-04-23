@@ -160,9 +160,22 @@ function MembersTab() {
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<AdminTab>('members');
 
-  const handleLogout = async () => {
-    await AsyncStorage.removeItem('token');
-    router.replace('/welcome/welcome');
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      'Are you sure you want to log out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            await AsyncStorage.removeItem('token');
+            router.replace('/');
+          },
+        },
+      ],
+    );
   };
 
   const tabs: { key: AdminTab; label: string }[] = [

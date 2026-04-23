@@ -4,7 +4,8 @@ import {
   ScrollView, StyleSheet, ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getMe, updateProfile, type UserProfile } from '@/frontend_fetch/auth';
+import { router } from 'expo-router';
+import { getMe, updateProfile, deleteAccount, type UserProfile } from '@/frontend_fetch/auth';
 
 export default function ProfileScreen() {
   const [profile, setProfile]     = useState<UserProfile | null>(null);
@@ -65,6 +66,49 @@ export default function ProfileScreen() {
   function handleCancel() {
     if (profile) populateDraft(profile);
     setEditing(false);
+  }
+
+  function handleLeaveApartment() {
+    Alert.alert(
+      'Leave Apartment',
+      'Your account will be permanently deleted. To join another apartment in the future, you will need to register a new account.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete My Account',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const token = await AsyncStorage.getItem('token');
+              if (!token) return;
+              await deleteAccount(token);
+              await AsyncStorage.removeItem('token');
+              router.replace('/sign-up');
+            } catch (e: any) {
+              Alert.alert('Error', e.message ?? 'Failed to delete account.');
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  function handleLogout() {
+    Alert.alert(
+      'Log Out',
+      'Are you sure you want to log out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            await AsyncStorage.removeItem('token');
+            router.replace('/');
+          },
+        },
+      ],
+    );
   }
 
   if (loading) {
@@ -145,9 +189,17 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          <TouchableOpacity style={styles.editBtn} onPress={() => setEditing(true)} activeOpacity={0.7}>
-            <Text style={styles.editText}>Edit Profile</Text>
-          </TouchableOpacity>
+          <>
+            <TouchableOpacity style={styles.editBtn} onPress={() => setEditing(true)} activeOpacity={0.7}>
+              <Text style={styles.editText}>Edit Profile</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.7}>
+              <Text style={styles.logoutText}>Log Out</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.leaveBtn} onPress={handleLeaveApartment} activeOpacity={0.7}>
+              <Text style={styles.leaveText}>Leave Apartment</Text>
+            </TouchableOpacity>
+          </>
         )}
 
       </ScrollView>
@@ -229,6 +281,12 @@ card: {
   cancelText:  { fontWeight: '600', fontSize: 15, color: '#1A1A1A' },
   saveBtn:     { flex: 1, borderRadius: 12, paddingVertical: 14, alignItems: 'center', backgroundColor: '#1A1A1A' },
   saveText:    { color: '#FFF', fontWeight: '700', fontSize: 15 },
+
+  logoutBtn:   { marginTop: 12, borderRadius: 12, paddingVertical: 14, alignItems: 'center', backgroundColor: '#FFF', borderWidth: 1.5, borderColor: '#C62828' },
+  logoutText:  { color: '#C62828', fontWeight: '700', fontSize: 15 },
+
+  leaveBtn:    { marginTop: 12, borderRadius: 12, paddingVertical: 14, alignItems: 'center', backgroundColor: '#FFF', borderWidth: 1.5, borderColor: '#888' },
+  leaveText:   { color: '#888', fontWeight: '600', fontSize: 15 },
 });
 
 const fieldStyles = StyleSheet.create({
