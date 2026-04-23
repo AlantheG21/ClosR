@@ -7,6 +7,7 @@ import { getMe } from '@/frontend_fetch/auth';
 import ProfileScreen from '@/components/ProfileScreen';
 import FeedScreen from '@/components/FeedScreen';
 import CommunityChat from '@/components/CommunityChat';
+import NoticesScreen from '@/components/NoticesScreen';
 
 type Tab = 'feed' | 'chat' | 'notices' | 'profile' | 'post';
 
@@ -90,6 +91,7 @@ function renderContent(tab: Tab) {
   if (tab === 'profile') return <ProfileScreen />;
   if (tab === 'feed')    return <FeedScreen />;
   if (tab === 'chat')    return <CommunityChat />;
+  if (tab === 'notices') return <NoticesScreen />;
   return <Text style={styles.emptyText}>No content yet.</Text>;
 }
 

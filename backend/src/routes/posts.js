@@ -38,8 +38,9 @@ router.post('/', (req, res) => {
       return res.status(400).json({ error: uploadErr.message });
     }
 
-    const { content, expiration_option } = req.body;
-    const userId = req.user.userId;
+    const { content, expiration_option, is_notice } = req.body;
+    const userId   = req.user.userId;
+    const isNotice = is_notice === 'true';
 
     // 1. Validate text fields (TC-04.3: empty content → error)
     const { valid, error, ttlSeconds } = validate({ content, expiration_option });
@@ -48,8 +49,8 @@ router.post('/', (req, res) => {
     }
 
     try {
-      // 2. Fetch user's apartment_id and display_name from DB
-      const [user] = await sql`SELECT apartment_id, display_name FROM users WHERE id = ${userId}`;
+      // 2. Fetch user's apartment_id, display_name, and role from DB
+      const [user] = await sql`SELECT apartment_id, display_name, role FROM users WHERE id = ${userId}`;
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
@@ -57,6 +58,11 @@ router.post('/', (req, res) => {
       const { apartment_id } = user;
       if (!apartment_id) {
         return res.status(403).json({ error: 'You must enter a lock code before posting' });
+      }
+
+      // Only admins can post notices
+      if (isNotice && user.role !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can post notices' });
       }
 
       // 3. Compute expiration timestamp
@@ -81,21 +87,22 @@ router.post('/', (req, res) => {
         imageUrl = data.publicUrl;
       }
 
-      // 5. Insert post into PostgreSQL (TC-04.4: correct user_id and apartment_id)
+      // 5. Insert post into PostgreSQL
       const [post] = await sql`
-        INSERT INTO posts (user_id, apartment_id, content, image_url, expires_at)
-        VALUES (${userId}, ${apartment_id}, ${content.trim()}, ${imageUrl}, ${expiresAt})
-        RETURNING id, user_id, apartment_id, content, image_url, expires_at, created_at
+        INSERT INTO posts (user_id, apartment_id, content, image_url, is_notice, expires_at)
+        VALUES (${userId}, ${apartment_id}, ${content.trim()}, ${imageUrl}, ${isNotice}, ${expiresAt})
+        RETURNING id, user_id, apartment_id, content, image_url, is_notice, expires_at, created_at
       `;
 
       // 6. Set Redis TTL so the post key auto-expires
       await redis.set(`post:${post.id}`, JSON.stringify(post), { EX: ttlSeconds });
 
-      // 7. Notify community room of new post in real time
+      // 7. Notify community room — notices and posts use separate events
+      const eventName = isNotice ? 'new_notice' : 'new_post';
       try {
-        getIo().to(apartment_id).emit('new_post', { ...post, author_name: user.display_name ?? null });
+        getIo().to(apartment_id).emit(eventName, { ...post, author_name: user.display_name ?? null });
       } catch (e) {
-        console.error('Socket emit error (new_post):', e);
+        console.error(`Socket emit error (${eventName}):`, e);
       }
 
       return res.status(201).json(post);
@@ -127,15 +134,16 @@ router.get('/', async (req, res) => {
       return res.status(403).json({ error: 'You must enter a lock code before viewing posts' });
     }
 
-    // 2. Return only posts that have not yet expired, with author name
+    // 2. Return only non-notice posts that have not yet expired
     const posts = await sql`
       SELECT
         p.id, p.user_id, p.apartment_id, p.content,
-        p.image_url, p.expires_at, p.created_at,
+        p.image_url, p.is_notice, p.expires_at, p.created_at,
         u.display_name AS author_name
       FROM posts p
       JOIN users u ON u.id = p.user_id
       WHERE p.apartment_id = ${apartment_id}
+        AND p.is_notice = false
         AND (p.expires_at IS NULL OR p.expires_at > NOW())
       ORDER BY p.created_at DESC
     `;
@@ -144,6 +152,42 @@ router.get('/', async (req, res) => {
 
   } catch (err) {
     console.error('GET /posts error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// -----------------------------------------------------------------------------
+// GET /posts/notices
+// Returns all active notices (is_notice = true) for the user's apartment.
+// Visible to all apartment members.
+// -----------------------------------------------------------------------------
+router.get('/notices', async (req, res) => {
+  const userId = req.user.userId;
+
+  try {
+    const [user] = await sql`SELECT apartment_id FROM users WHERE id = ${userId}`;
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const { apartment_id } = user;
+    if (!apartment_id) return res.status(403).json({ error: 'You must enter a lock code before viewing notices' });
+
+    const notices = await sql`
+      SELECT
+        p.id, p.user_id, p.apartment_id, p.content,
+        p.image_url, p.is_notice, p.expires_at, p.created_at,
+        u.display_name AS author_name
+      FROM posts p
+      JOIN users u ON u.id = p.user_id
+      WHERE p.apartment_id = ${apartment_id}
+        AND p.is_notice = true
+        AND (p.expires_at IS NULL OR p.expires_at > NOW())
+      ORDER BY p.created_at DESC
+    `;
+
+    return res.json(notices);
+
+  } catch (err) {
+    console.error('GET /posts/notices error:', err);
     res.status(500).json({ error: 'Server error' });
   }
 });

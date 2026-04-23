@@ -47,6 +47,7 @@ async function seed() {
         apartment_id UUID      NOT NULL REFERENCES apartments(id) ON DELETE CASCADE,
         content      TEXT      NOT NULL,
         image_url    VARCHAR,
+        is_notice    BOOLEAN   NOT NULL DEFAULT false,
         expires_at   TIMESTAMP,
         created_at   TIMESTAMP DEFAULT now()
       )

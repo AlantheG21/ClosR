@@ -1,18 +1,16 @@
 import http from 'http';
-import { Server } from 'socket.io';
 import jwt from "jsonwebtoken";
 import sql from "./config/db.js";
 import app from "./app.js";
+import { initIo } from "./config/socket.js";
 import { startExpirySubscriber } from "./services/redisExpirySubscriber.js";
 import { deleteAllExpiredPosts } from "./services/postService.js";
 
 const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
 
-// Initialize Socket.IO
-const io = new Server(server, {
-  cors: { origin: '*' }
-});
+// Initialize Socket.IO (also registers it in socket.js so getIo() works everywhere)
+const io = initIo(server);
 
 // Middleware to authenticate WebSocket connections and fetch apartment_id
 io.use(async (socket, next) => {
