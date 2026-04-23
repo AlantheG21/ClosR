@@ -41,13 +41,9 @@ export default function SignInScreen() {
         setError(`This account is not registered as ${selectedRole}.`);
         return;
       }
-      await AsyncStorage.setItem('token', data.token);
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{ name: data.role === 'admin' ? 'admin' : '(tabs)' }],
-        })
-      );
+await AsyncStorage.setItem('token', data.token);
+router.replace(data.role === 'admin' ? '/admin' : '/(tabs)');
+
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : 'Could not connect to the server.');
     } finally {
