@@ -37,15 +37,17 @@ export async function verifyEmail(
   code: string,
   password: string,
   inviteCode: string,
+  displayName: string,
 ) {
   const res = await fetch(`${API_URL}/api/auth/verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      email:      email.trim().toLowerCase(),
-      code:       code.trim(),
-      password,                          // needed so backend can hash & store it
-      inviteCode: inviteCode.trim().toUpperCase(),
+      email:       email.trim().toLowerCase(),
+      code:        code.trim(),
+      password,
+      inviteCode:  inviteCode.trim().toUpperCase(),
+      displayName: displayName.trim(),
     }),
   });
   const data = await res.json();
@@ -127,6 +129,15 @@ export async function getUserProfile(token: string, userId: string): Promise<Use
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? 'Failed to fetch profile.');
   return data;
+}
+
+export async function deleteAccount(token: string): Promise<void> {
+  const res = await fetch(`${API_URL}/api/auth/me`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to delete account.');
 }
 
 export async function loginUser(email: string, password: string): Promise<LoginResponse> {
