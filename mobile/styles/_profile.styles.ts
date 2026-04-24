@@ -1,10 +1,29 @@
 import { StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
-  container: {
+  // The dark, semi-transparent background overlay
+  overlay: {
     flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  // The popup tile itself
+  tile: {
+    width: '100%',
     backgroundColor: '#F2F2F7',
-    padding: 20
+    borderRadius: 24,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  closeButtonContainer: {
+    alignSelf: 'flex-start',
+    marginBottom: 5,
   },
   center: {
     flex: 1,
@@ -13,7 +32,7 @@ export const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginVertical: 20
+    marginVertical: 15
   },
   avatar: {
     width: 80,
@@ -31,7 +50,8 @@ export const styles = StyleSheet.create({
   },
   name: {
     fontSize: 24,
-    fontWeight: 'bold'
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
   details: {
     fontSize: 16,
@@ -41,7 +61,8 @@ export const styles = StyleSheet.create({
   infoCard: {
     backgroundColor: 'white',
     padding: 20,
-    borderRadius: 12
+    borderRadius: 12,
+    marginTop: 10,
   },
   label: {
     fontSize: 14,
