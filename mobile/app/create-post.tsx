@@ -14,19 +14,28 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import CustomButton from '@/components/CustomButton';
 import BackButton from '@/components/BackButton';
 import { createPost } from '@/frontend_fetch/posts';
 
-const EXPIRY_OPTIONS = [
-  { label: '1h',  value: '1h'  },
-  { label: '6h',  value: '6h'  },
-  { label: '24h', value: '24h' },
-  { label: '48h', value: '48h' },
+const TENANT_EXPIRY_OPTIONS = [
+  { label: '1h',     value: '1h'     },
+  { label: '6h',     value: '6h'     },
+  { label: '24h',    value: '24h'    },
+  { label: '48h',    value: '48h'    },
+];
+
+const ADMIN_EXPIRY_OPTIONS = [
+  ...TENANT_EXPIRY_OPTIONS,
+  { label: '1 month', value: '1month' },
 ];
 
 export default function CreatePostScreen() {
+  const { isNotice } = useLocalSearchParams<{ isNotice?: string }>();
+  const isAdminNotice = isNotice === 'true';
+  const EXPIRY_OPTIONS = isAdminNotice ? ADMIN_EXPIRY_OPTIONS : TENANT_EXPIRY_OPTIONS;
+
   const [content,          setContent]          = useState('');
   const [expirationOption, setExpirationOption] = useState('24h');
   const [imageUri,         setImageUri]         = useState<string | null>(null);
@@ -75,7 +84,7 @@ export default function CreatePostScreen() {
         return;
       }
 
-      await createPost(token, content.trim(), expirationOption, imageUri ?? undefined, imageType);
+      await createPost(token, content.trim(), expirationOption, imageUri ?? undefined, imageType, isAdminNotice);
       router.back();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not connect to the server.');
@@ -99,8 +108,10 @@ export default function CreatePostScreen() {
           <BackButton />
 
           <View style={styles.headerContainer}>
-            <Text style={styles.title}>New Post</Text>
-            <Text style={styles.subtitle}>Share something with your building</Text>
+            <Text style={styles.title}>{isAdminNotice ? 'New Notice' : 'New Post'}</Text>
+            <Text style={styles.subtitle}>
+              {isAdminNotice ? 'Post a notice to all residents' : 'Share something with your building'}
+            </Text>
           </View>
 
           {/* ── Content input ───────────────────────────────────────────── */}

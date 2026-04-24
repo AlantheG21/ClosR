@@ -22,6 +22,7 @@ async function seed() {
         email            TEXT      UNIQUE NOT NULL,
         password         TEXT      NOT NULL,
         verified         BOOLEAN   DEFAULT false,
+        role             TEXT      NOT NULL DEFAULT 'tenant',
         apartment_id     UUID      REFERENCES apartments(id),
         display_name     TEXT,
         apartment_number TEXT,
@@ -46,6 +47,7 @@ async function seed() {
         apartment_id UUID      NOT NULL REFERENCES apartments(id) ON DELETE CASCADE,
         content      TEXT      NOT NULL,
         image_url    VARCHAR,
+        is_notice    BOOLEAN   NOT NULL DEFAULT false,
         expires_at   TIMESTAMP,
         created_at   TIMESTAMP DEFAULT now()
       )

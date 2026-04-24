@@ -6,6 +6,7 @@ import {
   logout,
   getMe,
   updateProfile,
+  deleteAccount,
   getUserProfile,
   forgotPassword,
   resetPassword
@@ -19,6 +20,7 @@ router.post("/verify", verifyCode);
 router.post("/login", login);
 router.post("/logout", logout);
 router.get("/me", authenticateToken, getMe);
+router.delete("/me", authenticateToken, deleteAccount);
 router.patch("/profile", authenticateToken, updateProfile);
 router.get("/users/:userId", authenticateToken, getUserProfile);
 router.post("/forgot-password", forgotPassword);

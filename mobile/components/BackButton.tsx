@@ -2,11 +2,19 @@ import React from 'react';
 import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 
-export default function BackButton() {
+interface BackButtonProps {
+  onPress?: () => void;
+}
+
+export default function BackButton({ onPress }: BackButtonProps) {
+  const handlePress = onPress ?? (() => {
+    if (router.canGoBack()) router.back();
+  });
+
   return (
     <TouchableOpacity
       style={styles.backButton}
-      onPress={() => router.back()}
+      onPress={handlePress}
       activeOpacity={0.7}
     >
       <View style={styles.innerContainer}>

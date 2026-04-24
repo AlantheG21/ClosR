@@ -11,7 +11,9 @@
     "test:nirajan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan",
     "test:reset-password": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/invite_reset_password.test.js",
     "test:alan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Alan",
-    "test:chat": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/chat.test.js"
+    "test:chat": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/chat.test.js",
+    "test:admin_login": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js",
+    "test:admin_role": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js TESTS/Nirajan/admin_function.test.js"
   },
   "jest": {
     "testMatch": [

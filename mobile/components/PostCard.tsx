@@ -27,7 +27,8 @@ function getInitials(name: string): string {
 }
 
 export default function PostCard({ post, token, pendingReply }: PostCardProps) {
-  const authorName    = post.author_name ?? 'Resident';
+  //const authorName    = post.author_name ?? 'Resident';
+  const authorName    = post.is_notice ? 'Important Notice' : (post.author_name ?? 'Resident');
   const initials      = getInitials(authorName);
   const timeAgo       = getTimeAgo(post.created_at);
   const timeRemaining = getTimeRemaining(post.expires_at);
@@ -83,7 +84,7 @@ export default function PostCard({ post, token, pendingReply }: PostCardProps) {
           <Text style={styles.avatarText}>{initials}</Text>
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.authorName}>{authorName}</Text>
+          <Text style={[styles.authorName, post.is_notice && styles.noticeAuthorName]}>{authorName}</Text>
           <Text style={styles.timeAgo}>{timeAgo}</Text>
         </View>
       </View>
