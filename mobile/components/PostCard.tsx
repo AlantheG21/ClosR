@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Post } from '@/frontend_fetch/posts';
 import { getTimeRemaining, getTimeAgo } from '@/utils/timeUtils';
+import { useRouter } from 'expo-router';
 
 // =============================================================================
 // PostCard
@@ -31,25 +32,41 @@ function getInitials(name: string): string {
 }
 
 export default function PostCard({ post }: PostCardProps) {
+  const router = useRouter(); // Initialize router for navigation
+
   const authorName    = post.is_notice ? 'Important Notice' : (post.author_name ?? 'Resident');
   const initials      = getInitials(authorName);
   const timeAgo       = getTimeAgo(post.created_at);
   const timeRemaining = getTimeRemaining(post.expires_at);
   const imageUri      = post.image_url ?? null;
 
+  // Navigate to the profile screen when the header is pressed
+  const handleProfilePress = () => {
+    if (!post.is_notice && post.user_id) {
+      router.push(`/profile/${post.user_id}`);
+    }
+  };
+
   return (
     <View style={styles.card}>
 
       {/* ── Header: avatar + author + time ago ── */}
-      <View style={styles.header}>
+      <TouchableOpacity
+        style={styles.header}
+        onPress={handleProfilePress}
+        disabled={post.is_notice} // Disable clicks if it's an Important Notice
+        activeOpacity={post.is_notice ? 1 : 0.6} // Give touch feedback only if clickable
+      >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials}</Text>
         </View>
         <View style={styles.headerText}>
-          <Text style={[styles.authorName, post.is_notice && styles.noticeAuthorName]}>{authorName}</Text>
+          <Text style={[styles.authorName, post.is_notice && styles.noticeAuthorName]}>
+            {authorName}
+          </Text>
           <Text style={styles.timeAgo}>{timeAgo}</Text>
         </View>
-      </View>
+      </TouchableOpacity>
 
       {/* ── Content ── */}
       <Text style={styles.content}>{post.content}</Text>
