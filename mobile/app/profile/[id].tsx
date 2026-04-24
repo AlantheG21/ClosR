@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { View, Text, ActivityIndicator, Pressable } from 'react-native'; // Import Pressable
+import { useLocalSearchParams, useRouter } from 'expo-router'; // Import useRouter
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { getUserProfile, UserProfile } from '@/frontend_fetch/auth';
@@ -11,6 +11,7 @@ import { styles } from '@/styles/_profile.styles';
 
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter(); // Initialize the router
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -41,21 +42,23 @@ export default function PublicProfileScreen() {
 
   if (!profile) {
     return (
-      <View style={styles.overlay}>
-        <View style={styles.tile}>
+      <Pressable style={styles.overlay} onPress={() => router.back()}>
+        <Pressable style={styles.tile} onPress={(e) => e.stopPropagation()}>
           <View style={styles.closeButtonContainer}>
              <BackButton />
           </View>
           <Text style={styles.center}>User not found</Text>
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
     );
   }
 
   return (
-    <View style={styles.overlay}>
-      {/* This is the floating popup tile */}
-      <View style={styles.tile}>
+    /* Outer Pressable triggers router.back() when the dark overlay is tapped */
+    <Pressable style={styles.overlay} onPress={() => router.back()}>
+
+      {/* Inner Pressable catches taps inside the white tile and stops them from closing the modal */}
+      <Pressable style={styles.tile} onPress={(e) => e.stopPropagation()}>
 
         <View style={styles.closeButtonContainer}>
           <BackButton />
@@ -71,7 +74,7 @@ export default function PublicProfileScreen() {
           residentsCount={profile.residents_count}
         />
 
-      </View>
-    </View>
+      </Pressable>
+    </Pressable>
   );
 }
