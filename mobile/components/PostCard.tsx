@@ -1,24 +1,20 @@
-import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
-import { Post } from '@/frontend_fetch/posts';
+import React, { useState, useEffect } from 'react';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { Post, Reply, toggleLike } from '@/frontend_fetch/posts';
 import { getTimeRemaining, getTimeAgo } from '@/utils/timeUtils';
+import ReplyThread from '@/components/ReplyThread';
 
 // =============================================================================
 // PostCard
-// Purely presentational — receives a Post and renders it. No fetching or state.
-//
-// SOLID notes:
-//   SRP — this component only renders a single post card
-//   OCP — future interactions (like, comment, share) can be added by extending
-//         the optional props below without modifying existing rendering logic
+// Renders a single post with like/reply interaction buttons.
+// Like updates are optimistic — rolled back if the request fails.
+// Reply thread is rendered lazily on first expand.
 // =============================================================================
 
 type PostCardProps = {
-  post: Post;
-  // Future interaction hooks — uncomment when implementing
-  // onLike?:    (postId: string) => void;
-  // onComment?: (postId: string) => void;
-  // onShare?:   (postId: string) => void;
+  post:          Post;
+  token:         string;
+  pendingReply?: Reply | null;
 };
 
 function getInitials(name: string): string {
@@ -30,12 +26,53 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-export default function PostCard({ post }: PostCardProps) {
+export default function PostCard({ post, token, pendingReply }: PostCardProps) {
   const authorName    = post.author_name ?? 'Resident';
   const initials      = getInitials(authorName);
   const timeAgo       = getTimeAgo(post.created_at);
   const timeRemaining = getTimeRemaining(post.expires_at);
   const imageUri      = post.image_url ?? null;
+  const isExpired     = !!post.expires_at && new Date(post.expires_at) < new Date();
+
+  const [likeCount,   setLikeCount]   = useState(post.like_count);
+  const [likedByMe,   setLikedByMe]   = useState(post.liked_by_me);
+  const [replyCount,  setReplyCount]  = useState(post.reply_count);
+  const [replyOpen,   setReplyOpen]   = useState(false);
+  const [likeError,   setLikeError]   = useState('');
+
+  // Sync like state when feed refreshes (e.g. from another user's like via socket)
+  useEffect(() => {
+    setLikeCount(post.like_count);
+    setLikedByMe(post.liked_by_me);
+  }, [post.like_count, post.liked_by_me]);
+
+  // Increment reply count when a socket reply arrives for this post
+  useEffect(() => {
+    if (!pendingReply) return;
+    setReplyCount(prev => prev + 1);
+  }, [pendingReply]);
+
+  const handleLike = async () => {
+    if (isExpired) return;
+
+    // Optimistic update
+    const prevCount   = likeCount;
+    const prevLiked   = likedByMe;
+    setLikedByMe(!likedByMe);
+    setLikeCount(likedByMe ? likeCount - 1 : likeCount + 1);
+    setLikeError('');
+
+    try {
+      const result = await toggleLike(token, post.id);
+      setLikedByMe(result.liked);
+      setLikeCount(result.likeCount);
+    } catch {
+      // Roll back on failure
+      setLikedByMe(prevLiked);
+      setLikeCount(prevCount);
+      setLikeError('Could not update like. Try again.');
+    }
+  };
 
   return (
     <View style={styles.card}>
@@ -63,9 +100,46 @@ export default function PostCard({ post }: PostCardProps) {
         />
       )}
 
+      {/* ── Interaction bar ── */}
+      <View style={styles.actions}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={handleLike}
+          disabled={isExpired}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.actionIcon, likedByMe && styles.likedIcon, isExpired && styles.disabledText]}>
+            {likedByMe ? '♥' : '♡'}
+          </Text>
+          <Text style={[styles.actionCount, isExpired && styles.disabledText]}>{likeCount}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={() => !isExpired && setReplyOpen(o => !o)}
+          disabled={isExpired}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.actionIcon, isExpired && styles.disabledText]}>💬</Text>
+          <Text style={[styles.actionCount, isExpired && styles.disabledText]}>{replyCount}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {likeError ? <Text style={styles.likeError}>{likeError}</Text> : null}
+
+      {/* ── Inline reply thread (lazy) ── */}
+      {replyOpen && (
+        <ReplyThread
+          postId={post.id}
+          token={token}
+          pendingReply={pendingReply}
+          isExpired={isExpired}
+        />
+      )}
+
       {/* ── Footer: expiry label ── */}
       <View style={styles.footer}>
-        <Text style={styles.expiryLabel}>{timeRemaining}</Text>
+        <Text style={[styles.expiryLabel, isExpired && styles.expiredLabel]}>{timeRemaining}</Text>
       </View>
 
     </View>
@@ -119,14 +193,28 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
+  actions: {
+    flexDirection: 'row',
+    gap: 20,
+    marginBottom: 4,
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  actionIcon:   { fontSize: 18, color: '#1A1A1A' },
+  likedIcon:    { color: '#E53935' },
+  actionCount:  { fontSize: 14, color: '#1A1A1A', fontWeight: '500' },
+  disabledText: { color: '#CCCCCC' },
+  likeError:    { fontSize: 12, color: '#C62828', marginTop: 2 },
+
   footer: {
     borderTopWidth: 1,
     borderTopColor: '#F2F2F7',
     paddingTop: 10,
+    marginTop: 10,
   },
-  expiryLabel: {
-    fontSize: 12,
-    color: '#999999',
-    fontWeight: '500',
-  },
+  expiryLabel:  { fontSize: 12, color: '#999999', fontWeight: '500' },
+  expiredLabel: { color: '#CCCCCC' },
 });
