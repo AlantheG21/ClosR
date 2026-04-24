@@ -139,7 +139,7 @@ router.get('/', async (req, res) => {
       SELECT
         p.id, p.user_id, p.apartment_id, p.content,
         p.image_url, p.is_notice, p.expires_at, p.created_at,
-        u.display_name AS author_name                                        AS author_name,
+        u.display_name                                        AS author_name,
         COUNT(DISTINCT l.id)::int                             AS like_count,
         COUNT(DISTINCT r.id)::int                             AS reply_count,
         BOOL_OR(l.user_id = ${userId})                        AS liked_by_me
