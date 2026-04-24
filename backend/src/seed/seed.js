@@ -58,6 +58,36 @@ async function seed() {
       ON posts (apartment_id, created_at DESC)
     `;
 
+    await sql`
+      CREATE TABLE IF NOT EXISTS likes (
+        id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id    UUID        NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
+        post_id    UUID        NOT NULL REFERENCES posts(id)  ON DELETE CASCADE,
+        created_at TIMESTAMPTZ DEFAULT now(),
+        UNIQUE (user_id, post_id)
+      )
+    `;
+
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_likes_post_id
+      ON likes (post_id)
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS replies (
+        id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id    UUID        NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
+        post_id    UUID        NOT NULL REFERENCES posts(id)  ON DELETE CASCADE,
+        content    TEXT        NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT now()
+      )
+    `;
+
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_replies_post_id
+      ON replies (post_id)
+    `;
+
     console.log("Tables created successfully");
 
   } catch (error) {

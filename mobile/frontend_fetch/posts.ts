@@ -10,6 +10,18 @@ export type Post = {
   expires_at:   string;
   created_at:   string;
   author_name:  string | null;
+  like_count:   number;
+  reply_count:  number;
+  liked_by_me:  boolean;
+};
+
+export type Reply = {
+  id:          string;
+  user_id:     string;
+  post_id:     string;
+  content:     string;
+  created_at:  string;
+  author_name: string;
 };
 
 // ─── Create Post ──────────────────────────────────────────────────────────────
@@ -68,5 +80,51 @@ export async function getNotices(token: string): Promise<Post[]> {
 
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? 'Failed to fetch notices.');
+  return data;
+}
+
+// ─── Toggle Like ──────────────────────────────────────────────────────────────
+
+export async function toggleLike(
+  token: string,
+  postId: string,
+): Promise<{ liked: boolean; likeCount: number }> {
+  const res = await fetch(`${API_URL}/posts/${postId}/like`, {
+    method:  'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to toggle like.');
+  return data;
+}
+
+// ─── Get Replies ──────────────────────────────────────────────────────────────
+
+export async function getReplies(token: string, postId: string): Promise<Reply[]> {
+  const res = await fetch(`${API_URL}/posts/${postId}/replies`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to fetch replies.');
+  return data;
+}
+
+// ─── Create Reply ─────────────────────────────────────────────────────────────
+
+export async function createReply(
+  token: string,
+  postId: string,
+  content: string,
+): Promise<Reply> {
+  const res = await fetch(`${API_URL}/posts/${postId}/replies`, {
+    method:  'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ content }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? 'Failed to submit reply.');
   return data;
 }
