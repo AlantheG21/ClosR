@@ -10,7 +10,6 @@ import ProfileInfoCard from '@/components/ProfileInfoCard';
 import { styles } from '@/styles/_profile.styles';
 
 export default function PublicProfileScreen() {
-  // This [id] matches the file name [id].tsx
   const { id } = useLocalSearchParams<{ id: string }>();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,26 +32,46 @@ export default function PublicProfileScreen() {
   }, [id]);
 
   if (loading) {
-    return <ActivityIndicator style={styles.center} size="large" />;
+    return (
+      <View style={styles.overlay}>
+        <ActivityIndicator size="large" color="#ffffff" />
+      </View>
+    );
   }
 
   if (!profile) {
-    return <Text style={styles.center}>User not found</Text>;
+    return (
+      <View style={styles.overlay}>
+        <View style={styles.tile}>
+          <View style={styles.closeButtonContainer}>
+             <BackButton />
+          </View>
+          <Text style={styles.center}>User not found</Text>
+        </View>
+      </View>
+    );
   }
 
   return (
-    <View style={styles.container}>
-      <BackButton />
+    <View style={styles.overlay}>
+      {/* This is the floating popup tile */}
+      <View style={styles.tile}>
 
-      <ProfileHeader
-        displayName={profile.display_name}
-        apartmentNumber={profile.apartment_number}
-      />
+        <View style={styles.closeButtonContainer}>
+          <BackButton />
+        </View>
 
-      <ProfileInfoCard
-        interests={profile.interests}
-        residentsCount={profile.residents_count}
-      />
+        <ProfileHeader
+          displayName={profile.display_name}
+          apartmentNumber={profile.apartment_number}
+        />
+
+        <ProfileInfoCard
+          interests={profile.interests}
+          residentsCount={profile.residents_count}
+        />
+
+      </View>
     </View>
   );
 }
