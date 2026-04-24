@@ -28,6 +28,8 @@ function getInitials(name: string): string {
 }
 
 export default function PostCard({ post, token, pendingReply }: PostCardProps) {
+  const router = useRouter(); // <-- Fix added here
+
   //const authorName    = post.author_name ?? 'Resident';
   const authorName    = post.is_notice ? 'Important Notice' : (post.author_name ?? 'Resident');
   const initials      = getInitials(authorName);
