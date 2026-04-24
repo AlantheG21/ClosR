@@ -11,28 +11,31 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { io, Socket } from 'socket.io-client';
 import { router } from 'expo-router';
-import { getPosts, Post } from '@/frontend_fetch/posts';
+import { getPosts, Post, Reply } from '@/frontend_fetch/posts';
 import PostCard from '@/components/PostCard';
 import { BASE_URL } from '@/constants/api';
 
 export default function FeedScreen() {
-  const [posts,      setPosts]      = useState<Post[]>([]);
-  const [loading,    setLoading]    = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error,      setError]      = useState('');
+  const [posts,         setPosts]         = useState<Post[]>([]);
+  const [token,         setToken]         = useState<string>('');
+  const [loading,       setLoading]       = useState(true);
+  const [refreshing,    setRefreshing]    = useState(false);
+  const [error,         setError]         = useState('');
+  const [pendingReplies, setPendingReplies] = useState<Record<string, Reply>>({});
   const socketRef = useRef<Socket | null>(null);
 
   const fetchPosts = useCallback(async (showRefreshing = false) => {
     try {
       if (showRefreshing) setRefreshing(true);
 
-      const token = await AsyncStorage.getItem('token');
-      if (!token) {
+      const storedToken = await AsyncStorage.getItem('token');
+      if (!storedToken) {
         router.replace('/sign-in');
         return;
       }
 
-      const data = await getPosts(token);
+      setToken(storedToken);
+      const data = await getPosts(storedToken);
       setPosts(data);
       setError('');
     } catch (err) {
@@ -48,10 +51,10 @@ export default function FeedScreen() {
     let mounted = true;
 
     async function connectSocket() {
-      const token = await AsyncStorage.getItem('token');
-      if (!token || !mounted) return;
+      const storedToken = await AsyncStorage.getItem('token');
+      if (!storedToken || !mounted) return;
 
-      const socket = io(BASE_URL, { auth: { token } });
+      const socket = io(BASE_URL, { auth: { token: storedToken } });
       socketRef.current = socket;
 
       socket.on('new_post', (post: Post) => {
@@ -60,6 +63,23 @@ export default function FeedScreen() {
 
       socket.on('post_expired', ({ postId }: { postId: string }) => {
         if (mounted) setPosts(prev => prev.filter(p => p.id !== postId));
+      });
+
+      // Update like count on the matching post
+      socket.on('like_updated', ({ postId, likeCount }: { postId: string; likeCount: number }) => {
+        if (!mounted) return;
+        setPosts(prev => prev.map(p =>
+          p.id === postId ? { ...p, like_count: likeCount } : p
+        ));
+      });
+
+      // Increment reply count and store reply so open threads can append it
+      socket.on('reply_added', (reply: Reply) => {
+        if (!mounted) return;
+        setPosts(prev => prev.map(p =>
+          p.id === reply.post_id ? { ...p, reply_count: p.reply_count + 1 } : p
+        ));
+        setPendingReplies(prev => ({ ...prev, [reply.post_id]: reply }));
       });
     }
 
@@ -113,7 +133,13 @@ export default function FeedScreen() {
     <FlatList
       data={posts}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <PostCard post={item} />}
+      renderItem={({ item }) => (
+        <PostCard
+          post={item}
+          token={token}
+          pendingReply={pendingReplies[item.id] ?? null}
+        />
+      )}
       contentContainerStyle={styles.list}
       refreshControl={
         <RefreshControl
