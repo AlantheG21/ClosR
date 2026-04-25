@@ -70,7 +70,7 @@ describe("Real-Time Chat Backend (TC-B1 to TC-B4)", () => {
     });
   });
 
-  afterAll(() => {
+  afterAll((done) => {
     if (clientSocketA) clientSocketA.close();
     if (clientSocketB) clientSocketB.close();
     if (clientSocketC) clientSocketC.close();
