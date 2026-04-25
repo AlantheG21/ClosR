@@ -35,14 +35,14 @@ export default function PublicProfileScreen() {
   if (loading) {
     return (
       <View style={styles.overlay}>
-        <ActivityIndicator size="large" color="#ffffff" />
+        <ActivityIndicator size="large" color="#ffffff" testID="ActivityIndicator" />
       </View>
     );
   }
 
   if (!profile) {
     return (
-      <Pressable style={styles.overlay} onPress={() => router.back()}>
+      <Pressable style={styles.overlay} testID="Overlay" onPress={() => router.back()}>
         <Pressable style={styles.tile} onPress={(e) => e.stopPropagation()}>
           <View style={styles.closeButtonContainer}>
              <BackButton />
@@ -55,7 +55,7 @@ export default function PublicProfileScreen() {
 
   return (
     /* Outer Pressable triggers router.back() when the dark overlay is tapped */
-    <Pressable style={styles.overlay} onPress={() => router.back()}>
+    <Pressable style={styles.overlay} testID="Overlay" onPress={() => router.back()}>
 
       {/* Inner Pressable catches taps inside the white tile and stops them from closing the modal */}
       <Pressable style={styles.tile} onPress={(e) => e.stopPropagation()}>
