@@ -1,8 +1,8 @@
-const request = require("supertest");
-const express = require("express");
+import request from "supertest";
+import express from "express";
 
 // ---------------------------------------------------------------------------
-// Minimal inline app — replace with require("../../app") once app.js is ready
+// Minimal inline app — replace with import app from "../../app.js" once ready
 // ---------------------------------------------------------------------------
 
 function buildApp(usersOverride = {}) {
