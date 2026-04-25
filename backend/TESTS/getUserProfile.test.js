@@ -24,6 +24,8 @@ beforeAll(async () => {
 afterAll(async () => {
   // Cleanup
   await sql`DELETE FROM users WHERE id = ${testUserId}`;
+
+  await sql.end();
 });
 
 // ─── Test Suite ──────────────────────────────────────────────────────────────

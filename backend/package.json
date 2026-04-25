@@ -5,7 +5,7 @@
   "scripts": {
     "server": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit",
     "test:auth": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/auth.test.js",
     "test:community": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/community.test.js",
     "test:nirajan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan",
@@ -13,7 +13,8 @@
     "test:alan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Alan",
     "test:chat": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/chat.test.js",
     "test:admin_login": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js",
-    "test:admin_role": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js TESTS/Nirajan/admin_function.test.js"
+    "test:admin_role": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js TESTS/Nirajan/admin_function.test.js",
+    "test:UserProfile": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/getUserProfile.test.js --forceExit"
   },
   "jest": {
     "testMatch": [
