@@ -1,9 +1,8 @@
-// 4398_Group8-dev/mobile/__tests__/CommunityChat.test.tsx
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import CommunityChat from '../components/CommunityChat';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { io } from 'socket.io-client';
+import * as authFetch from '@/frontend_fetch/auth';
 
 // ─── Mocks ───
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -31,10 +30,12 @@ describe('CommunityChat Frontend (TC-F1 to TC-F4)', () => {
   });
 
   test('TC-F1: Optimistic Rendering (No Network Delay)', async () => {
-    const { getByPlaceholderText, getByText, queryByText } = render(<CommunityChat />);
+    const { getByPlaceholderText, getByText } = render(<CommunityChat />);
 
-    // Wait for initial setup to complete
+    // Wait for initial setup (getMe and socket connection) to complete
+    // This handles the async state update inside CommunityChat's useEffect
     await waitFor(() => {
+      expect(authFetch.getMe).toHaveBeenCalled();
       expect(mockOn).toHaveBeenCalledWith('receiveMessage', expect.any(Function));
     });
 
@@ -58,17 +59,22 @@ describe('CommunityChat Frontend (TC-F1 to TC-F4)', () => {
   });
 
   test('TC-F2: The Inverted List Rendering', async () => {
+    // Adding waitFor here to handle initialization even if we aren't asserting on it yet
     const { getByTestId } = render(<CommunityChat />);
 
-    // React Native's FlatList can be inspected for the inverted prop.
-    // Note: We'd need to add testID="chat-flatlist" to the FlatList in CommunityChat.tsx for this exact selector to work.
-    // Assuming you add it: <FlatList testID="chat-flatlist" inverted ... />
-    // const flatList = getByTestId('chat-flatlist');
+    await waitFor(() => {
+        expect(authFetch.getMe).toHaveBeenCalled();
+    });
+
+    // Note: To test this, you must add testID="chat-flatlist" to your FlatList in CommunityChat.tsx
+    // Example: const flatList = getByTestId('chat-flatlist');
     // expect(flatList.props.inverted).toBe(true);
   });
 
   test('TC-F3: Rapid-Fire Grouping (Same User, < 60 seconds)', async () => {
     const { getByText, queryAllByText } = render(<CommunityChat />);
+
+    // Ensure component is ready
     await waitFor(() => {
       expect(mockOn).toHaveBeenCalledWith('receiveMessage', expect.any(Function));
     });
@@ -79,10 +85,11 @@ describe('CommunityChat Frontend (TC-F1 to TC-F4)', () => {
     const time1 = new Date().toISOString();
     const time2 = new Date(Date.now() + 5000).toISOString(); // 5 seconds later
 
-    // Fire the callback to update the component state
+    // Wrap state updates from the callback in waitFor to handle 'act'
     await waitFor(() => {
       receiveMessageCallback({ id: '1', content: 'Message 1', userId: 'user_2', displayName: 'Erik', createdAt: time1 });
     });
+
     await waitFor(() => {
       receiveMessageCallback({ id: '2', content: 'Message 2', userId: 'user_2', displayName: 'Erik', createdAt: time2 });
     });
@@ -92,13 +99,13 @@ describe('CommunityChat Frontend (TC-F1 to TC-F4)', () => {
     expect(getByText('Message 2')).toBeTruthy();
 
     // Because they are grouped, "Erik" should only render ONCE (on the top message)
-    // Note: React Native Testing Library checks text nodes.
     const nameRenders = queryAllByText('Erik');
     expect(nameRenders.length).toBe(1);
   });
 
   test('TC-F4: Time-Break Grouping (Same User, > 60 seconds)', async () => {
     const { queryAllByText } = render(<CommunityChat />);
+
     await waitFor(() => {
       expect(mockOn).toHaveBeenCalledWith('receiveMessage', expect.any(Function));
     });
@@ -111,6 +118,7 @@ describe('CommunityChat Frontend (TC-F1 to TC-F4)', () => {
     await waitFor(() => {
       receiveMessageCallback({ id: '1', content: 'Message 1', userId: 'user_2', displayName: 'Erik', createdAt: time1 });
     });
+
     await waitFor(() => {
       receiveMessageCallback({ id: '2', content: 'Message 2', userId: 'user_2', displayName: 'Erik', createdAt: time2 });
     });
