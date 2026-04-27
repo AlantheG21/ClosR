@@ -51,6 +51,14 @@ beforeAll(async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   jwt.sign.mockReturnValue("mockAdminToken");
+
+  // Suppress console.error in terminal for expected DB failures
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  // Restore console.error after each test
+  console.error.mockRestore();
 });
 
 // ---------------------------------------------------------------------------

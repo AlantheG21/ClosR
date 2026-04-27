@@ -41,7 +41,7 @@ describe('SignUpScreen (app/sign-up.tsx)', () => {
       const createButtons = getAllByText('Create Account');
       fireEvent.press(createButtons[createButtons.length - 1]);
 
-      const errorMsg = await findByText('Enter email, password, and invite code.');
+      const errorMsg = await findByText('Enter username, email, password, and invite code.');
       expect(errorMsg).toBeTruthy();
     });
 
@@ -74,7 +74,7 @@ describe('SignUpScreen (app/sign-up.tsx)', () => {
         fireEvent.press(getByText('Confirm'));
 
         await waitFor(() => {
-            expect(auth.verifyEmail).toHaveBeenCalledWith('test@test.com', '123456', 'password123', 'MAPLE123');
+            expect(auth.verifyEmail).toHaveBeenCalledWith('test@test.com', '123456', 'password123', 'MAPLE123', 'Oscar');
             expect(Alert.alert).toHaveBeenCalledWith('Success', 'Account created! Please sign in.');
             expect(router.push).toHaveBeenCalledWith('/sign-in');
     });

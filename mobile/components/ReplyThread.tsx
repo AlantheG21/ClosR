@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Reply, getReplies, createReply } from '@/frontend_fetch/posts';
 import { getTimeAgo } from '@/utils/timeUtils';
+import { useRouter } from 'expo-router';
 
 // =============================================================================
 // ReplyThread
@@ -24,6 +25,7 @@ type ReplyThreadProps = {
 };
 
 export default function ReplyThread({ postId, token, pendingReply, isExpired }: ReplyThreadProps) {
+    const router = useRouter();
   const [replies,    setReplies]    = useState<Reply[]>([]);
   const [loading,    setLoading]    = useState(true);
   const [replyText,  setReplyText]  = useState('');
@@ -82,7 +84,13 @@ export default function ReplyThread({ postId, token, pendingReply, isExpired }: 
         replies.map(reply => (
           <View key={reply.id} style={styles.replyRow}>
             <View style={styles.replyHeader}>
-              <Text style={styles.replyAuthor}>{reply.author_name}</Text>
+              <TouchableOpacity
+                activeOpacity={0.6}
+                onPress={() => router.push(`/profile/${reply.user_id}`)}
+              >
+                <Text style={styles.replyAuthor}>{reply.author_name}</Text>
+              </TouchableOpacity>
+
               <Text style={styles.replyTime}>{getTimeAgo(reply.created_at)}</Text>
             </View>
             <Text style={styles.replyContent}>{reply.content}</Text>

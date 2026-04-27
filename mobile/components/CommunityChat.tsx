@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, TextInput, FlatList, Text, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { io, Socket } from 'socket.io-client';
+import { useRouter } from 'expo-router';
 import { BASE_URL } from '@/constants/api';
 import { getMe } from '@/frontend_fetch/auth';
 import { getTimeAgo } from '@/utils/timeUtils';
@@ -20,6 +21,7 @@ function getInitials(name: string): string {
 }
 
 export default function CommunityChat() {
+  const router = useRouter(); // Initialize router for navigation
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -45,20 +47,12 @@ export default function CommunityChat() {
       newSocket = io(BASE_URL, { auth: { token } });
       setSocket(newSocket);
 
-      newSocket = io(BASE_URL, { auth: { token } });
-            setSocket(newSocket);
-
-        // Listen for the history payload from the server and set it as the initial state
-        newSocket.on('chatHistory', (historicalMessages: Message[]) => {
-          // Because the SQL query orders by DESC (newest first) and our FlatList
-          // is inverted, we can just drop the array directly into state!
-          setMessages(historicalMessages);
-        });
-
-            newSocket.on('receiveMessage', (message: Message) => {
-              // PREPEND new messages so they appear at the bottom of the inverted list
-              setMessages((prev) => [message, ...prev]);
-            });
+      // Listen for the history payload from the server and set it as the initial state
+      newSocket.on('chatHistory', (historicalMessages: Message[]) => {
+        // Because the SQL query orders by DESC (newest first) and our FlatList
+        // is inverted, we can just drop the array directly into state!
+        setMessages(historicalMessages);
+      });
 
       newSocket.on('receiveMessage', (message: Message) => {
         // PREPEND new messages so they appear at the bottom of the inverted list
@@ -111,6 +105,13 @@ export default function CommunityChat() {
       newerItem.userId === item.userId &&
       (new Date(newerItem.createdAt).getTime() - new Date(item.createdAt).getTime() < 60000);
 
+    // Navigate to the profile screen
+    const handleProfilePress = () => {
+      if (!isMe && item.userId) {
+        router.push(`/profile/${item.userId}`);
+      }
+    };
+
     return (
       <View style={[
         styles.messageContainer,
@@ -120,11 +121,15 @@ export default function CommunityChat() {
         { marginBottom: isGroupedWithNewer ? 2 : 16 }
       ]}>
 
-        {/* Avatar: Make transparent if there's a newer message below it in the group.
-            This forces the avatar to drop to the absolute bottom of the burst! */}
-        <View style={[styles.avatar, isGroupedWithNewer && { backgroundColor: 'transparent' }]}>
+        {/* Avatar: Wrap in TouchableOpacity */}
+        <TouchableOpacity
+          style={[styles.avatar, isGroupedWithNewer && { backgroundColor: 'transparent' }]}
+          onPress={handleProfilePress}
+          disabled={isMe || !!isGroupedWithNewer} // Disable if it's the current user or a transparent spacer
+          activeOpacity={0.6}
+        >
           {!isGroupedWithNewer && <Text style={styles.avatarText}>{initials}</Text>}
-        </View>
+        </TouchableOpacity>
 
         <View style={styles.messageContent}>
 
@@ -138,7 +143,9 @@ export default function CommunityChat() {
           ]}>
             {/* Show name ONLY on the top-most message of the group */}
             {!isMe && !isGroupedWithOlder && (
-              <Text style={styles.senderNameInside}>{item.displayName}</Text>
+              <TouchableOpacity onPress={handleProfilePress} activeOpacity={0.6}>
+                <Text style={styles.senderNameInside}>{item.displayName}</Text>
+              </TouchableOpacity>
             )}
             <Text style={styles.messageText}>{item.content}</Text>
           </View>
