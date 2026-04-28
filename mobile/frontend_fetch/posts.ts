@@ -1,5 +1,14 @@
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000';
 
+export type Reaction = {
+  emoji:         string;
+  count:         number;
+  reacted_by_me: boolean;
+};
+
+export const ALLOWED_REACTIONS = ['❤️', '👍', '👎', '😂', '😮', '😢'] as const;
+export type ReactionEmoji = typeof ALLOWED_REACTIONS[number];
+
 export type Post = {
   id:           string;
   user_id:      string;

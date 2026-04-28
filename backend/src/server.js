@@ -50,23 +50,32 @@ io.on('connection', async (socket) => {
   const roomName = `apartment_${socket.apartmentId}`;
   socket.join(roomName);
 
-  // FETCH AND SEND CHAT HISTORY INSTANTLY
+  // FETCH AND SEND CHAT HISTORY INSTANTLY (includes persisted reactions)
   try {
     const history = await sql`
       SELECT
         m.id::text,
         m.content,
         m.user_id::text AS "userId",
-        u.display_name AS "displayName",
-        m.created_at AS "createdAt"
+        u.display_name  AS "displayName",
+        m.created_at    AS "createdAt",
+        COALESCE(rx.reactions, '{}'::jsonb) AS reactions
       FROM messages m
       JOIN users u ON m.user_id = u.id
+      LEFT JOIN LATERAL (
+        SELECT jsonb_object_agg(sub.emoji, sub.user_ids) AS reactions
+        FROM (
+          SELECT emoji, jsonb_agg(user_id::text) AS user_ids
+          FROM message_reactions
+          WHERE message_id = m.id
+          GROUP BY emoji
+        ) sub
+      ) rx ON true
       WHERE m.apartment_id = ${socket.apartmentId}
       ORDER BY m.created_at DESC
       LIMIT 50
     `;
 
-    // Emit the history only to the user who just connected
     socket.emit('chatHistory', history);
   } catch (error) {
     console.error('Failed to fetch chat history:', error);
@@ -89,10 +98,46 @@ io.on('connection', async (socket) => {
         createdAt: savedMessage[0].created_at
       };
 
-      // This sends to everyone in the room EXCEPT the sender
-      socket.to(roomName).emit('receiveMessage', broadcastData);
+      // Send to everyone in the room INCLUDING the sender (so sender gets real DB id)
+      io.to(roomName).emit('receiveMessage', broadcastData);
     } catch (error) {
       console.error('Failed to save message to Supabase:', error);
+    }
+  });
+
+  // HANDLE EMOJI REACTIONS ON CHAT MESSAGES (persisted, 1 per user per message)
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  socket.on('reactToMessage', async ({ messageId, emoji }) => {
+    if (!messageId || !emoji || !UUID_RE.test(messageId)) return;
+    try {
+      const [existing] = await sql`
+        SELECT emoji FROM message_reactions
+        WHERE user_id = ${socket.userId} AND message_id = ${messageId}
+      `;
+
+      if (existing) {
+        if (existing.emoji === emoji) {
+          // Same emoji — toggle off
+          await sql`DELETE FROM message_reactions WHERE user_id = ${socket.userId} AND message_id = ${messageId}`;
+        } else {
+          // Different emoji — replace
+          await sql`UPDATE message_reactions SET emoji = ${emoji} WHERE user_id = ${socket.userId} AND message_id = ${messageId}`;
+        }
+      } else {
+        await sql`INSERT INTO message_reactions (message_id, user_id, emoji) VALUES (${messageId}, ${socket.userId}, ${emoji})`;
+      }
+
+      // Broadcast the full updated reactions for this message to the whole room
+      const rows = await sql`
+        SELECT emoji, jsonb_agg(user_id::text) AS user_ids
+        FROM message_reactions WHERE message_id = ${messageId}
+        GROUP BY emoji
+      `;
+      const reactions = Object.fromEntries(rows.map(r => [r.emoji, r.user_ids]));
+      io.to(roomName).emit('messageReaction', { messageId, reactions });
+    } catch (error) {
+      console.error('Failed to save message reaction:', error);
     }
   });
 

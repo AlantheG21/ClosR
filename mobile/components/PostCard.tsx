@@ -28,9 +28,8 @@ function getInitials(name: string): string {
 }
 
 export default function PostCard({ post, token, pendingReply }: PostCardProps) {
-  const router = useRouter(); // <-- Fix added here
+  const router = useRouter();
 
-  //const authorName    = post.author_name ?? 'Resident';
   const authorName    = post.is_notice ? 'Important Notice' : (post.author_name ?? 'Resident');
   const initials      = getInitials(authorName);
   const timeAgo       = getTimeAgo(post.created_at);
@@ -92,8 +91,8 @@ export default function PostCard({ post, token, pendingReply }: PostCardProps) {
       <TouchableOpacity
         style={styles.header}
         onPress={handleProfilePress}
-        disabled={post.is_notice} // Disable clicks if it's an Important Notice
-        activeOpacity={post.is_notice ? 1 : 0.6} // Give touch feedback only if clickable
+        disabled={post.is_notice}
+        activeOpacity={post.is_notice ? 1 : 0.6}
       >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{initials}</Text>
