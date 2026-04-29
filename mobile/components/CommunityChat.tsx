@@ -237,6 +237,7 @@ export default function CommunityChat() {
       keyboardVerticalOffset={90}
     >
       <FlatList
+        testID="chat-flatlist"
         data={messages}
         inverted
         keyExtractor={(item) => item.id.toString()}

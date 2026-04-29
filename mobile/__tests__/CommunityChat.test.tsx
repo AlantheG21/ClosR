@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import CommunityChat from '../components/CommunityChat';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as authFetch from '@/frontend_fetch/auth';
@@ -26,8 +26,18 @@ jest.mock('socket.io-client', () => ({
 
 describe('CommunityChat Frontend (TC-F1 to TC-F4)', () => {
   beforeEach(() => {
+      jest.useFakeTimers();
     jest.clearAllMocks();
   });
+
+  afterEach(() => {
+      // Force any pending FlatList timers to complete inside an act() block before the test officially ends
+      act(() => {
+        jest.runAllTimers();
+      });
+      // Restore real timers for the next test cycle
+      jest.useRealTimers();
+    });
 
   test('TC-F1: Optimistic Rendering (No Network Delay)', async () => {
     const { getByPlaceholderText, getByText } = render(<CommunityChat />);
@@ -66,9 +76,8 @@ describe('CommunityChat Frontend (TC-F1 to TC-F4)', () => {
         expect(authFetch.getMe).toHaveBeenCalled();
     });
 
-    // Note: To test this, you must add testID="chat-flatlist" to your FlatList in CommunityChat.tsx
-    // Example: const flatList = getByTestId('chat-flatlist');
-    // expect(flatList.props.inverted).toBe(true);
+    const flatList = getByTestId('chat-flatlist');
+    expect(flatList.props.inverted).toBe(true);
   });
 
   test('TC-F3: Rapid-Fire Grouping (Same User, < 60 seconds)', async () => {
