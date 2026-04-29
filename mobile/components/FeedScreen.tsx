@@ -81,6 +81,8 @@ export default function FeedScreen() {
         ));
         setPendingReplies(prev => ({ ...prev, [reply.post_id]: reply }));
       });
+
+
     }
 
     connectSocket();
