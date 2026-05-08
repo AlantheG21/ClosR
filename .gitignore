@@ -6,3 +6,4 @@ mobile/node_modules/
 .vscode/
 .idea/
 mobile/.idea/.idea/
+backend/docs/generated/

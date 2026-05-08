@@ -16,7 +16,8 @@
     "test:admin_role_backend": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js TESTS/Nirajan/admin_function.test.js",
     "test:admin_role_frontend": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_UI.test.js",
     "test:admin_role": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js TESTS/Nirajan/admin_function.test.js",
-    "test:UserProfile": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/getUserProfile.test.js --forceExit"
+    "test:UserProfile": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/getUserProfile.test.js --forceExit",
+    "docs": "jsdoc docs/api.js -d docs/generated"
   },
   "jest": {
     "testMatch": [
@@ -42,8 +43,10 @@
   },
   "devDependencies": {
     "jest": "^30.3.0",
+    "jsdoc": "^4.0.5",
     "nodemon": "^3.1.14",
     "socket.io-client": "^4.8.3",
     "supertest": "^7.2.2"
   }
+
 }
