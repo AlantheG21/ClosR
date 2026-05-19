@@ -3,22 +3,47 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "server": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit",
+    "test:auth": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/auth.test.js",
+    "test:community": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/community.test.js",
+    "test:nirajan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan",
+    "test:reset-password": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/invite_reset_password.test.js",
+    "test:alan": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Alan",
+    "test:chat": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/chat.test.js",
+    "test:admin_login": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js",
+    "test:admin_role_backend": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js TESTS/Nirajan/admin_function.test.js",
+    "test:admin_role_frontend": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_UI.test.js",
+    "test:admin_role": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/Nirajan/admin_login.test.js TESTS/Nirajan/admin_function.test.js",
+    "test:UserProfile": "node --experimental-vm-modules node_modules/jest/bin/jest.js TESTS/getUserProfile.test.js --forceExit"
   },
-  "keywords": [],
+  "jest": {
+    "testMatch": [
+      "**/TESTS/**/*.test.js"
+    ]
+  },
+  "type": "module",
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@supabase/supabase-js": "^2.102.1",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "pg": "^8.19.0",
-    "redis": "^5.11.0"
+    "multer": "^2.1.1",
+    "nodemailer": "^8.0.2",
+    "postgres": "^3.4.8",
+    "redis": "^5.11.0",
+    "socket.io": "^4.8.3"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "jest": "^30.3.0",
+    "nodemon": "^3.1.14",
+    "socket.io-client": "^4.8.3",
+    "supertest": "^7.2.2"
   }
 }
